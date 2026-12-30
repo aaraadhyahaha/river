@@ -1,0 +1,20 @@
+Can you look at the login page and tell me why the button does nothing on the first click?
+Refactor this function so it returns early, then run the tests again and show me what failed.
+The dock should hide when a window covers it, but it must never jump around while I'm typing.
+Open the config file for Hyprland and change the gap between windows from twelve to eight pixels.
+I think the bug is in the async callback, because the promise resolves before the JSON is parsed.
+Remind me to submit the physics assignment on Friday, the ninth of January, at half past four.
+Commit this with a short message, but don't push it to GitHub until I've checked the diff.
+Honestly, I'm not sure which version I like more, so give me both and I'll decide tomorrow.
+Use TypeScript for the widget, Rust for the service, and keep the Python script as a fallback.
+Her train gets in at quarter to nine, so we should leave the house by eight fifteen at the latest.
+The latency went from three hundred and forty milliseconds down to ninety, which is a big improvement.
+Set the environment variable, restart the systemd service, and check the logs for a timeout.
+What's the difference between a mutex and a semaphore, and when would I actually need one?
+Please write a polite email to the school office asking whether the library is open during the holidays.
+The electric field inside a conductor is zero, but the potential is the same everywhere on its surface.
+Add a new task to Todoist called review the chemistry notes, and give it a high priority.
+No, that's not what I meant; keep the old layout and only change the colour of the heading.
+We tried caching the API response in Redis, but the cache was invalidated on every request.
+If the mic is muted, show a small warning, and if there's no internet, switch to the local model.
+Thanks, that works perfectly now. Let's move on to the next step and clean up the code later.

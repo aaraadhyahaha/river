@@ -1,0 +1,14 @@
+<!doctype html><meta charset=utf-8><title>loading</title>
+<style>body{margin:0;font:16px sans-serif}textarea,div[contenteditable],input{position:absolute;left:300px;width:500px;box-sizing:border-box;font:16px/20px monospace;padding:0;border:0;outline:1px solid red;background:#ffe}
+textarea{top:200px;height:200px}div[contenteditable]{top:420px;height:60px}input{top:500px;height:30px}</style>
+<textarea id=a></textarea><div id=b contenteditable></div><input id=c type=password>
+<script>
+const order=['a','b','c'];let i=0,pre=0,wrong=0,keys=[]
+const el=()=>document.getElementById(order[i]);const val=e=>e.value??e.textContent
+const show=()=>{const v=val(el());document.title='RP'+JSON.stringify({f:order[i],n:v.length,v:v.slice(0,90),tail:v.slice(-12),h:[...v].reduce((h,c)=>(h*31+c.codePointAt(0))%1000003,0),pre,wrong,keys:keys.slice(-4),act:document.activeElement.id,ok:document.hasFocus(),y:screenY+outerHeight-innerHeight,ih:innerHeight})}
+for(const id of order){const e=document.getElementById(id)
+ e.addEventListener('compositionupdate',()=>{pre++;show()})
+ e.addEventListener('keydown',k=>{if(k.key!='Unidentified'&&k.key!='Process'){wrong++;keys.push(k.key);show()}})
+ e.addEventListener('input',()=>{if(val(e).endsWith('NEXT')){i=(i+1)%3;el().focus();pre=0}setTimeout(show,0)})}
+addEventListener('focus',show);addEventListener('blur',show);el().focus();setTimeout(show,300)
+</script>

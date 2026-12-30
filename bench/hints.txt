@@ -1,0 +1,14 @@
+Hyprland
+Todoist
+TypeScript
+Rust
+Python
+GitHub
+JSON
+Redis
+API
+systemd
+async
+mutex
+semaphore
+River

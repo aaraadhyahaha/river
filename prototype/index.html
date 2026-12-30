@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>River: the pill</title><link rel="stylesheet" href="style.css">
+<main>
+<div id="frame"><div id="stage">
+  <div id="wall"></div>
+  <div id="wins"></div>
+  <div id="bar"><span class="t logo"><svg viewBox="0 0 100 100" width="16" height="16"><path fill="currentColor" d="M6.25 18.75H93.75V31.25H75V56.25H25V31.25H6.25ZM6.25 68.75H93.75V81.25H6.25Z"/></svg></span><span class="t app" id="app"></span><span class="t">File</span><span class="t">Edit</span><span class="t">View</span><span class="t">Window</span><span class="grow"></span><span class="t" id="clock"></span></div>
+  <div id="dock"></div>
+  <div id="menu" class="card" hidden></div>
+  <div id="toast" hidden><img src="icons/todoist.svg" alt=""><div><b>Todoist</b><p>Chemistry worksheet is due at 9:00 PM</p></div></div>
+  <div id="osd" hidden><i class="sym">volume_up</i><div class="track"><b></b></div><span>64</span></div>
+  <div id="seen" hidden></div>
+</div></div>
+
+<div class="row">
+  <button id="talk" class="main">Hold to talk</button>
+  <span class="group" id="scene" role="group" aria-label="On screen"></span>
+  <span class="grow"></span>
+  <button id="full">Full screen, real size</button>
+</div>
+<p class="hint"><kbd>Space</kbd> stands in for Right Alt here, because Right Alt starts the real River. Hold it to talk, or tap it for hands-free and tap again to stop. <kbd>Esc</kbd> or <kbd>X</kbd> cancels. Click a line in a window to write there, and right-click for a menu.</p>
+
+<section>
+  <h2>Choose</h2>
+  <div class="opts" id="opts"></div>
+</section>
+
+<section>
+  <h2>Get in its way</h2>
+  <div class="row">
+    <button data-do="osd">Volume</button><button data-do="toast">Notification</button><button data-do="menu">Menu on top of it</button><button data-do="dock">Dock</button>
+    <label><input type="checkbox" id="show"> Show what it avoids</label>
+    <label><input type="checkbox" id="slow"> Quarter speed</label>
+  </div>
+</section>
+
+<section>
+  <h2>Play a situation</h2>
+  <div class="row" id="plays"></div>
+</section>
+
+<section>
+  <h2>Your voice</h2>
+  <div class="row"><button id="mic" aria-pressed="false">Use my microphone</button><span id="micnote" role="status">The pill now follows the loudness of your own bench recordings, fan included.</span></div>
+</section>
+
+<section>
+  <h2>Every state, at real size</h2>
+  <div id="sheet"></div>
+</section>
+
+<div class="row end"><button id="copy">Copy my choices</button><span id="copied" role="status"></span></div>
+</main>
+<script src="voices.js"></script><script src="model.js"></script><script src="pill.js"></script><script src="scenes.js"></script><script src="app.js"></script></html>

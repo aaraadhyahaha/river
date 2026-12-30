@@ -1,0 +1,15 @@
+[Unit]
+Description=River: hold Right Alt and speak to type
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+ExecStart=%h/Projects/river/target/release/river
+# gives Esc back if River was killed while dictating
+ExecStopPost=%h/Projects/river/target/release/river cleanup
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

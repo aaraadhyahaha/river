@@ -1,0 +1,78 @@
+/* The page around the stage */
+:root{--ink:#ececee;--soft:#a8a8ae;--lift:#1b1b1e;color-scheme:dark;accent-color:#ececee}
+*{box-sizing:border-box}[hidden]{display:none!important}
+::selection{background:#ececee;color:#111}
+body{margin:0;background:#0d0d0f;color:var(--ink);font:15px/1.5 "SF Pro Text",system-ui,sans-serif}
+main{max-width:clamp(720px,calc((100vh - 150px)*16/9 + 56px),1240px);margin:auto;padding:28px 28px 64px}p,h2{margin:0}
+main button{font:inherit;font-weight:500;color:var(--ink);background:var(--lift);border:0;border-radius:9px;padding:8px 14px}
+main button:hover{background:#29292d}main button:active{background:#333338}
+main button[aria-pressed=true],main button.main{background:var(--ink);color:#111}main button.main:active{background:#c9c9cd}
+#talk{user-select:none;touch-action:none}
+main>:not(#frame) :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;color:var(--soft)}main>.row{margin-top:14px}.grow{flex:1}
+.group{display:inline-flex;gap:2px;padding:2px;border-radius:11px;background:var(--lift)}.group button{padding:6px 12px;background:none}
+.hint{margin-top:12px;font-size:13px;color:var(--soft);max-width:85ch}
+kbd{font:500 12px "SF Pro Text",sans-serif;color:var(--ink);background:#26262a;border-radius:5px;padding:2px 6px}
+section{margin-top:36px}h2{font-size:17px;font-weight:600;margin-bottom:12px}
+.opts{display:grid;gap:12px}.opt{display:grid;grid-template-columns:96px max-content 1fr;gap:16px;align-items:center}.opt p{font-size:13px;color:var(--soft)}
+label{display:inline-flex;gap:6px;align-items:center}.end{margin-top:36px!important}
+#sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:20px 12px}
+#sheet figure{margin:0}#sheet .spot{height:84px;border-radius:10px;display:grid;place-items:center;background:url(wall.jpg) center/1536px}
+#sheet figure:nth-child(3n+2) .spot{background:#f7f7f5}#sheet figure:nth-child(3n) .spot{background:#15191c}
+#sheet figcaption{margin-top:6px;font-size:13px;color:var(--soft)}
+
+/* The stage: 1 px is 1 logical px of the real screen (1536 x 864) */
+#frame{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:12px;background:#000}#frame:fullscreen{border-radius:0}
+#stage{position:absolute;left:0;top:0;width:1536px;height:864px;transform-origin:0 0;color:#fff;overflow:hidden;font-size:13px;line-height:1.35;user-select:none;cursor:default}
+#wall{position:absolute;inset:0;background:url(wall.jpg) center/cover}.light #wall{background-image:url(wall-light.jpg)}
+#bar{position:absolute;inset:0 0 auto;height:28px;display:flex;font-weight:500;text-shadow:0 0 3px rgba(0,0,0,.34),0 1px 1px rgba(0,0,0,.2)}
+.t{padding:0 10px;display:flex;align-items:center}.t.logo{padding:0 11px 0 14px}.t.app{font-weight:700}#clock{padding-right:14px;font-variant-numeric:tabular-nums}
+.sym{font:normal 400 17px/1 "Pane Symbols","Material Symbols Rounded";font-feature-settings:"liga";white-space:nowrap}
+
+.win{position:absolute;border-radius:12px;overflow:hidden;opacity:.94}.win.on{opacity:1}
+.term{background:rgba(16,20,23,.8);backdrop-filter:blur(28px);color:#dfe3e7;font:15px/22px "JetBrains Mono",monospace;padding:14px}
+.term .dim{color:#8b9198}.term .ok{color:#92d5ab}
+.term .ask{position:absolute;left:14px;right:14px;bottom:44px;padding:9px 0;border:solid #41484d;border-width:1px 0}
+.term .foot{position:absolute;left:14px;bottom:14px;color:#8b9198}
+.doc{background:#fff;color:#1d1d1f;font:16px/28px "SF Pro Text",sans-serif}
+.doc .top{height:46px;background:#f1f1ef;display:flex;align-items:center;padding:0 16px;font-size:13px;color:#55555a}
+.doc .page{padding:34px 0;margin:auto;width:min(680px,82%)}.doc h3{font:600 28px/36px "SF Pro Display",sans-serif;margin:0 0 12px}
+.line{min-height:28px;margin:0;user-select:none}.term .line{min-height:22px}
+.caret{display:inline-block;width:0;height:1.15em;vertical-align:-.2em;box-shadow:0 0 0 .8px currentColor}
+.term .caret{width:9px;height:19px;background:#8c9094;box-shadow:none;vertical-align:-4px}.win:not(.on) .caret{opacity:0}
+.live{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+
+#dock{position:absolute;left:470px;top:798px;height:60px;padding:6px;display:flex;gap:4px;border-radius:18px;background:rgba(16,20,23,.5);backdrop-filter:blur(28px);transition:transform .32s cubic-bezier(.32,.72,0,1)}
+#dock img{width:48px;height:48px}#dock.away{transform:translateY(72px)}
+.card{position:absolute;z-index:3;width:210px;padding:5px;border-radius:13px;background:rgba(34,34,40,.66);backdrop-filter:blur(36px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 0 0 .5px rgba(0,0,0,.35),0 10px 30px rgba(0,0,0,.28)}
+.card div{height:24px;padding:0 9px;border-radius:8px;display:flex;align-items:center;font-weight:500}.card div:hover{background:rgba(255,255,255,.2)}.card hr{height:1px;border:0;margin:5px 9px;background:rgba(255,255,255,.14)}
+#toast{position:absolute;right:12px;top:36px;width:360px;padding:12px;border-radius:16px;display:flex;gap:12px;align-items:center;background:rgba(28,32,36,.72);backdrop-filter:blur(28px)}#toast img{width:40px}#toast p{color:rgba(255,255,255,.8)}
+#osd{position:absolute;left:643px;width:250px;height:42px;padding:0 16px;border-radius:16px;display:flex;align-items:center;gap:12px;background:rgba(28,32,36,.72);backdrop-filter:blur(28px)}
+#osd .sym{font-size:22px}#osd span{font:700 15px "SF Pro Text",sans-serif;font-variant-numeric:tabular-nums}#osd .track b{transform:translateX(-36%)}
+.track{flex:1;height:6px;border-radius:9px;overflow:hidden;background:rgba(255,255,255,.2)}.track b{display:block;height:100%;border-radius:9px;background:#fff}
+#seen{position:absolute;inset:0;z-index:5;pointer-events:none;font-size:11px;font-weight:600}
+#seen div{position:absolute;border-radius:6px;padding:2px 6px;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000}
+#seen .thing{background:rgba(240,135,122,.22);box-shadow:inset 0 0 0 1px #f0877a}#seen .place{box-shadow:inset 0 0 0 1px rgba(255,255,255,.75);border-radius:17px;background:rgba(0,0,0,.35);padding:9px 14px}
+
+/* ---- the pill: this block is the spec ------------------------------------------------------------ */
+.pill{height:34px;width:max-content;min-width:168px;padding:0 15px;border-radius:17px;display:flex;align-items:center;gap:10px;color:#fff;
+  background:rgba(34,34,40,.8);backdrop-filter:blur(28px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);
+  font:500 13px/1 "SF Pro Text",sans-serif;white-space:nowrap;pointer-events:none}
+.pill .river{flex:1 0 56px;width:56px;height:24px}
+.pill .track{min-width:0}
+.pill .mark{display:grid}.pill .mark path,.pill .mark rect{fill:#fff}
+.pill[data-look=rest]:not(.note){min-width:0;padding:0 12px}
+.pill[data-look=meter]:not(.note){padding-left:12px}
+.pill .time{font-variant-numeric:tabular-nums;min-width:27px;text-align:right}
+.pill.note{justify-content:center;gap:8px;padding:0 16px 0 13px}.pill.alert .sym{color:#f0877a}
+.pill .river,.pill .mark,.pill .track,.pill .sym{transition:opacity .16s cubic-bezier(.25,.1,.25,1)}
+.pill.waiting .river,.pill.waiting .mark,.pill.waiting .track,.pill.waiting:not(.note) .sym{opacity:.45}
+.pill.waiting .text{flex:1}
+.pill .text.in{animation:words .16s cubic-bezier(.25,.1,.25,1)}@keyframes words{from{opacity:0}}
+
+/* arriving 160 ms with a short rise from its edge, leaving 90 ms in place */
+#stage .pill{position:absolute;left:0;top:0;z-index:4;visibility:hidden;opacity:0;transition:opacity calc(90ms*var(--slow,1)) cubic-bezier(.4,0,1,1),visibility 0s calc(90ms*var(--slow,1))}
+#stage .pill.up{visibility:visible;opacity:1;transition:opacity calc(160ms*var(--slow,1)) cubic-bezier(.32,.72,0,1),translate calc(160ms*var(--slow,1)) cubic-bezier(.32,.72,0,1)}
+#stage .pill.glide{transition:opacity calc(160ms*var(--slow,1)),translate calc(320ms*var(--slow,1)) cubic-bezier(.32,.72,0,1)}
+@media(prefers-reduced-motion:reduce){#stage .pill,#stage .pill.up,#stage .pill.glide,#dock,.pill .text.in{transition:none!important;animation:none!important}}
+@media(max-width:760px){main{padding:16px}.opt{grid-template-columns:1fr;gap:6px}}
