@@ -2,11 +2,11 @@
 
 System-wide push-to-talk dictation for this Hyprland laptop. The plan is `PLAN.md`. Steps 1 to 5 and the polished pill are **live since
 2026-12-30, 16:04**. The user saw the before/after video (`preview/pill-before-after.mp4`), liked it and asked for it to go live.
-The live binary is `src` as committed. The one before job 2 is `target/river.before-speed`, step 4 is `target/river.step4`.
+The live binary is `src` as committed. The older builds in `target` were deleted on 2026-12-30, at the user's
+request: to go back, build an older commit.
 
 Job 2 (speed) went live that day at 17:20.
-**Chemistry, job 3 and two safety fixes went live on 2026-12-30 at 19:33**, after the user saw the numbers and said yes. The binary before that is `target/river.before-chemistry`
-(its word list: `git show 6aadcbc:words.txt`).
+**Chemistry, job 3 and two safety fixes went live on 2026-12-30 at 19:33**, after the user saw the numbers and said yes. The code and word list before that: commit `6aadcbc`.
 Open: chemistry in the user's own voice, and more of their terms, when they send some.
 - **`words.txt` is live the moment it is saved:** the running River reads it at every dictation. For tests set `RIVER_WORDS` (`hypr.rs`).
 - `B` below is `~/.claude/jobs/3118331b/tmp/chem`.
@@ -19,10 +19,10 @@ Open: chemistry in the user's own voice, and more of their terms, when they send
   after a long pause ("The the was function"); in the final texts searched there was none.
 - Tested in the lab: `B/e2e/mid.py` (Electron, Chrome, Zen), `drive.py apps|safety|edge|feed`. The first run had three failures (password field refused; Esc took 549 ms in kitty;
   no caret in Electron). `feed` and `safety` were run again on a quiet machine: all passed, with this build and with the one before. Don't draw figures or build while the lab runs.
-- The binary before this is `target/river.before-the`.
+- The code before this: commit `9dac293`.
 
 ### The test of the whole binary (2026-12-30, evening)
-Tools, answers and the tested build: `B/e2e` (`bin/river` is the live build; `score.py DIR` scores).
+Tools, answers and the tested build: `B/e2e` (`score.py DIR` scores; the build is deleted).
 - **100 recordings in a row through `river wav`**, the 11 that went to Deepgram sent again: notations right 83 of 90, and 35 of 39 on the sentences `chem.rs` wasn't built with
   (one synthetic voice for each). The user's 30: 19 of 526 words wrong (3.6%), with no ending lost. Answer: median 271 ms, p90 385.
 - **Found: AssemblyAI can go deaf on a kept connection.** Once: no guess and an empty answer to a clear sentence, and the next one lost its start. Sent again, all three were right.
@@ -74,7 +74,6 @@ the last code. The silent sink was unloaded afterwards: load it again before any
 - `src/maths.rs` rewrites calculus in the live and the final text: "d(x, y) is equal to x dy plus y dx" -> "d(xy) = xdy + ydx", "dy by dx" -> "dy/dx". Only next to a
   differential, or a d(...) of two letters. 552 transcripts of ordinary sentences stayed as they were. No powers, roots, fractions or trig yet.
 - Don't put formulas in `words.txt`: the engine then dropped "plus" and "is equal to". AssemblyAI's `prompt` (context) added nothing over the names.
-- The binary before this is `target/river.before-maths`.
 
 ### Job 1: the README (done, pushed 2026-12-30 as `1b61f42`)
 - The user disliked the first version (plain text with two screen recordings). They wanted drawn SVGs for most of the information, guided by impeccable.
@@ -106,9 +105,10 @@ nothing (they don't remember). The laptop has no mute key.
 
 ## The bad build (live from 2026-12-29 22:48 to 2026-12-30 15:48)
 - The user ran the command given for going live 16 s before the turn splitting was taken out of `src`. That build ended the turn about every 20 s and lost words
-  there: 5.1% wrong in 3.5 min instead of 1.5%, 9.8% with a 9 s outage. Kept as `s5/bin/river.bad-dec29`; never put it back.
+  there: 5.1% wrong in 3.5 min instead of 1.5%, 9.8% with a 9 s outage. The build is deleted.
 - Only run `cargo build --release` here to go live: the service runs `target/release/river`. For tests use another `CARGO_TARGET_DIR`.
 - `python3 ~/.claude/jobs/3118331b/tmp/s5/splits.py` shows which builds split (half a minute, nothing is sent or played). More than one time in the list: it splits.
+  The older builds it compares with are deleted: take them out of its list first.
 
 The pill went live on 2026-12-29, the polished one (commit `d841720`) on 2026-12-30: branch `river` is merged into `main` of `~/.config`
 (pushed on 2026-12-30; the worktree `~/Projects/config-river` still exists), and the shell and River were restarted.
@@ -197,7 +197,7 @@ To put a new `src` live: `cargo build --release && systemctl --user restart rive
   | only the connection dies at 58 s | 51 s, 16.4% (Deepgram) | 42 s, 1.4% (v1) |
   | 3.5 min, 9 s outage at 170 s | not measured | 0.3 s, 1.5% (v1) |
 
-  v2 (`s5/bin/v2`) is `src` as it is. v1 is 11 minutes older and gave up by itself after 13 s without the network; its runs were not repeated with v2.
+  v2 is `src` as it was then (both builds are deleted). v1 is 11 minutes older and gave up by itself after 13 s without the network; its runs were not repeated with v2.
   The 42 s are the price of sending a minute again: AssemblyAI takes about 0.7 s for each second.
 
 ### Tests (2026-12-30, all passed)
