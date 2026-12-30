@@ -1,0 +1,169 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.svg">
+  <img src="docs/hero-light.svg" width="100%" alt="River: push-to-talk dictation for Hyprland. Hold Right Alt and speak; it types at your cursor. A winding river carries the voice in from the left and straightens into the line under the words being typed.">
+</picture>
+
+River types what you say into the app you are using. **Your speech is recognised in the cloud**, by AssemblyAI or Deepgram; there is no offline mode.
+
+[Using it](#using-it) · [Where your speech goes](#where-your-speech-goes) · [Where the text lands](#where-the-text-lands) · [Install](#install) · [Speed and accuracy](#speed-and-accuracy) · [Limits](#limits)
+
+## Using it
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/gestures-dark.svg">
+  <img src="docs/gestures-light.svg" width="100%" alt="Hold Right Alt to talk and let go to finish: the text is typed at the cursor. Tap Right Alt to talk hands-free, and tap again to finish or stay silent for 30 seconds. Press Esc and nothing is typed.">
+</picture>
+
+A live draft appears underlined at your cursor while you speak, and the final text replaces it. River never presses Enter, and it takes over Esc only while you dictate. Tested in Chrome, Zen, kitty and Electron 45.
+
+## Where your speech goes
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/route-dark.svg">
+  <img src="docs/route-light.svg" width="100%" alt="Your voice, only while you dictate, goes to AssemblyAI's EU server, which costs $0.30 for each hour connected with the first $50 free. When AssemblyAI fails it goes to Deepgram, which has its own $200 of free credit. The words in words.txt, and the project and branch of a focused terminal, go along as hints. The finished text comes back to your cursor.">
+</picture>
+
+- **Cost:** the $50 lasts about 11 months at 30 minutes a day. Prices are from when this was written, so check the current ones. River never buys credit. Near AssemblyAI's limit of 5 new connections a minute it keeps one open until that eases, and that time is billed.
+- **Training:** AssemblyAI's documentation says audio sent to its EU server isn't used for training. River asks Deepgram to leave yours out too (`mip_opt_out`).
+- **Never sent:** window titles. The log holds timings and errors, never your text.
+- **Microphone:** it stays open for 2 minutes after you dictate, because a cold one needs about 0.2 s to reach full level. River throws that audio away, but a mic-in-use light will stay on.
+
+## Where the text lands
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/delta-dark.svg">
+  <img src="docs/delta-light.svg" width="100%" alt="Typed at your cursor: in a text field, with a live draft as you speak, or in an X11 app once you let go. Copied to the clipboard: when you switched to another window or launcher, the window has no text field in focus, the screen is locked, or the network gave out, in which case you get what was heard so far. Nothing is typed: in a password field, where River won't start, or when you pressed Esc.">
+</picture>
+
+X11 apps are the exception. River can't tell whether one has a text field in focus, or whether that field is for a password. So **don't dictate into an X11 password field**, and click into a text field first: otherwise the keys River presses can act as shortcuts.
+
+## Install
+
+### What you need
+
+- **Hyprland with a Lua config.** River adds and removes its Esc bind through Lua. Tested with Hyprland 0.57.2.
+- **PipeWire** (tested with 1.6.12).
+- **A keyring** that `secret-tool` can use (tested with GNOME Keyring).
+- **`wl-copy` and `notify-send`**, from wl-clipboard and libnotify.
+- **API keys:** one from AssemblyAI, and one from Deepgram for the backup.
+- **To build:** Rust (tested with 1.99), a C compiler and linker, clang, pkg-config, and the PipeWire and OpenSSL development files.
+- **No other input method** running, such as IBus or Fcitx.
+
+River is tested on Arch Linux, where these packages cover the build and the tools (the keyring is separate):
+
+```sh
+sudo pacman -S --needed base-devel rustup clang libpipewire openssl \
+  libsecret wl-clipboard libnotify
+rustup default stable
+```
+
+### 1. Build
+
+```sh
+git clone https://github.com/aaraadhyahaha/river ~/Projects/river
+cd ~/Projects/river
+cargo build --release
+```
+
+Keep the source folder after building: the binary reads `words.txt` from there. If you clone somewhere other than `~/Projects/river`, change both paths in [`river.service`](river.service) in step 4.
+
+Edit `words.txt` to hold the names and terms you say often, one per line. The file in the repo is only a starting list. Changes apply from your next dictation, with no rebuild. River sends at most 100 entries of up to 50 characters.
+
+### 2. Store your keys
+
+Each command asks for the key and saves it in your keyring.
+
+```sh
+secret-tool store --label="River AssemblyAI" service river engine assemblyai
+secret-tool store --label="River Deepgram" service river engine deepgram
+```
+
+### 3. Bind the key
+
+Add this to your Hyprland Lua config and reload it:
+
+```lua
+hl.bind("Alt_R", hl.dsp.global("river:talk"), { ignore_mods = true })
+```
+
+To talk with a different key, change `Alt_R`.
+
+### 4. Start the service
+
+```sh
+mkdir -p ~/.config/systemd/user
+cp river.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now river
+journalctl --user -u river -o cat    # should say "ready"
+```
+
+The service starts with `graphical-session.target`. If it doesn't start, check that your session activates that target: `systemctl --user is-active graphical-session.target`.
+
+To check the microphone, run `target/release/river level`. It measures for 5 seconds and keeps and sends nothing.
+
+After changing the code, run `cargo build --release && systemctl --user restart river`.
+
+## The pill
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/pill-dark.svg">
+  <img src="docs/pill-light.svg" width="100%" alt="The pill's states: a white line that swells with your voice while listening; the same with the time when hands-free; the name Deepgram when the backup has taken over; the note The mic is muted; and the note You switched windows. Text copied.">
+</picture>
+
+The pill shows that River is listening and tells you when something needs attention. Clicks pass through it, and it moves out of the way of your cursor. It isn't in this repository: it belongs to the AGS shell in [hypr-dotfiles](https://github.com/aaraadhyahaha/hypr-dotfiles/tree/main/ags/widget/river).
+
+Without that shell you get the same notes as ordinary notifications. To build your own, listen on the socket described at the top of [`src/pill.rs`](src/pill.rs).
+
+## Speed and accuracy
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/timing-dark.svg">
+  <img src="docs/timing-light.svg" width="100%" alt="After you let go, River listens for 0.22 seconds more so your last word isn't cut off. AssemblyAI then answers in about 0.2 seconds. The text was there after 0.40 to 0.45 seconds in three real dictations.">
+</picture>
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/accuracy-dark.svg">
+  <img src="docs/accuracy-light.svg" width="100%" alt="Each dash is a word, and the wrong ones are marked. AssemblyAI: 3.5% of words wrong, or 7 in 200; 2.8% with the mic turned down to 46%. Deepgram, the backup: 15.0% wrong, or 30 in 200; 12.3% with the mic turned down to 46%.">
+</picture>
+
+Each dash is one word in 200, and the marked ones came out wrong. Which ones are marked is only an illustration. The shares come from 30 recordings of one speaker with a fan running, so expect different numbers with your voice.
+
+At rest River used 0% CPU and 16 MB of memory, and 0.6% CPU while the mic was still open.
+
+## When something goes wrong
+
+- **The network drops.** River keeps listening and retries. It gives up after 25 seconds while you talk, or 10 seconds after you let go, and copies what it had heard.
+- **AssemblyAI fails.** Deepgram takes over, and River sends it what you already said.
+- **The mic is muted or goes silent.** River tells you. If no audio arrives for 2 seconds, it stops.
+- **The computer slept.** River stops listening when it wakes. This has only been tested with a simulated clock.
+- **IBus or Fcitx is running.** River says so once, waits for it to stop, and then works.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `river` | Runs the service. |
+| `river wav FILE [SPEED]` | Sends a 16 kHz, 16-bit mono WAV file through the engines and prints the result. Speed 1 is real time. This uses credit. |
+| `river type TEXT` | Types `TEXT` into the focused window the way X11 apps get it. Stop the service first: only one input method can run. |
+| `river level` | Measures the microphone for 5 seconds. Nothing is kept or sent. |
+| `river cleanup` | Gives Esc back if the service was killed while dictating. The service file runs this for you. |
+
+The binary is `target/release/river`; nothing puts it on your `PATH`.
+
+## Development
+
+`cargo test --release` runs the unit tests. If the service runs from `target/release`, set `CARGO_TARGET_DIR` to another folder for test builds.
+
+River is one Rust process: PipeWire for the audio, a WebSocket to the engine, and a Wayland input method for the typing. [`lab/`](lab) has end-to-end tests that need a separate test compositor, which isn't included. [`bench/`](bench) compares the engines, without the voice recordings. [`docs/draw/`](docs/draw) draws the pictures on this page.
+
+## Limits
+
+- English only.
+- No offline mode.
+- Hyprland only, with a Lua config.
+- X11 apps get no live draft, only the finished text as simulated key presses. These assume a US keyboard layout; with another layout, characters can come out wrong. If the text has a character that isn't on a US keyboard, it is copied instead.
+- In X11 apps River can't see text fields. It can't tell a password field apart, so don't dictate into one, and with no text field focused the key presses can act as shortcuts.
+- It can't run beside another input method (IBus, Fcitx).
