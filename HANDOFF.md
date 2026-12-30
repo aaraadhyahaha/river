@@ -4,7 +4,7 @@ System-wide push-to-talk dictation for this Hyprland laptop. The plan is `PLAN.m
 2026-12-30, 16:04**. The user saw the before/after video (`preview/pill-before-after.mp4`), liked it and asked for it to go live.
 The live binary is the current `src`. The one before (step 4) is `target/river.step4`.
 
-**Left, with the user:** a real sleep and wake while dictating hands-free, the laptop's mute key, and how the new pill feels in real use.
+**Left, with the user:** a real sleep and wake while dictating hands-free. (The laptop has no mute key; the user finds the new pill really nice.)
 
 ## The bad build (live from 2026-12-29 22:48 to 2026-12-30 15:48)
 - The user ran the command given for going live 16 s before the turn splitting was taken out of `src`. That build ended the turn about every 20 s and lost words
