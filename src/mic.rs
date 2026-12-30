@@ -6,6 +6,7 @@ use anyhow::Result;
 use pipewire as pw;
 use pw::{properties::properties, spa};
 use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::SeqCst};
 use std::sync::{Arc, mpsc};
@@ -19,6 +20,8 @@ pub struct Shared {
     pub peak: AtomicU32,
     /// how many samples of digital silence came last
     pub zeros: AtomicU32,
+    /// nobody has been speaking for `HUSH`
+    pub quiet: AtomicBool,
 }
 
 /// How loud a piece of audio is, in dB below full scale. None is digital silence.
@@ -27,20 +30,61 @@ const PIECE: u32 = 320; // samples in 20 ms
 
 /// Loudness in pieces of 20 ms, whatever size PipeWire hands the audio over in.
 #[derive(Default)]
-struct Meter { n: u32, sum: f64, squares: f64 }
+struct Meter { n: u32, sum: f64, squares: f64, last: [f64; 2], sharp: f64, room: Room }
 
 impl Meter {
     fn push(&mut self, bytes: &[u8], out: &dyn Fn(Option<f64>)) {
         for c in bytes.chunks_exact(2) {
             let v = i16::from_le_bytes([c[0], c[1]]) as f64 / 32768.0;
-            (self.n, self.sum, self.squares) = (self.n + 1, self.sum + v, self.squares + v * v);
+            // the high sounds alone: a fan hums low, and an "s" or a "t" at the end of a word hardly shows in the whole
+            let high = v - 2.0 * self.last[0] + self.last[1];
+            self.last = [v, self.last[0]];
+            (self.n, self.sum, self.squares, self.sharp) = (self.n + 1, self.sum + v, self.squares + v * v, self.sharp + high * high);
             if self.n == PIECE {
                 let mean = self.sum / PIECE as f64;
                 let power = self.squares / PIECE as f64 - mean * mean;
                 out((power > 1e-12).then(|| (100.0 * power.log10()).round() / 10.0));
-                *self = Meter::default();
+                self.room.push([power, self.sharp / PIECE as f64].map(|p| 10.0 * p.max(1e-12).log10()));
+                (self.n, self.sum, self.squares, self.sharp) = (0, 0.0, 0.0, 0.0);
             }
         }
+    }
+}
+
+/// Tells the room's own noise from a voice in it, to know when the last word is over. The room is the quietest 100 ms
+/// of the last 10 s: every sentence has such a gap. When in doubt it isn't quiet, and the whole tail is kept.
+#[derive(Default)]
+struct Room { seen: usize, last: VecDeque<[f64; 2]>, floors: VecDeque<[f64; 2]> }
+
+const HUSH: usize = 6; // pieces, 120 ms. Inside a word it can be quiet for 80 ms, before the "t" of "request"
+const OVER: f64 = 3.0; // dB above the room that count as a voice
+const WAKING: usize = 15; // pieces at the start that say nothing about the room: a cold mic is too quiet
+
+/// Whether the voice was over, after each 20 ms of a recording.
+pub fn quiet(pcm: &[u8]) -> Vec<bool> {
+    let mut m = Meter::default();
+    pcm.chunks_exact(PIECE as usize * 2).map(|c| { m.push(c, &|_| {}); m.room.quiet() }).collect()
+}
+
+fn mean(of: impl ExactSizeIterator<Item = [f64; 2]>) -> [f64; 2] {
+    let n = of.len() as f64;
+    of.fold([0.0; 2], |a, b| [a[0] + b[0] / n, a[1] + b[1] / n])
+}
+
+impl Room {
+    fn push(&mut self, level: [f64; 2]) {
+        self.seen += 1;
+        if self.seen <= WAKING { return; }
+        self.last.push_back(level);
+        if self.last.len() > HUSH { self.last.pop_front(); }
+        if self.last.len() >= 5 { self.floors.push_back(mean(self.last.range(self.last.len() - 5..).copied())); }
+        if self.floors.len() > 500 { self.floors.pop_front(); }
+    }
+
+    fn quiet(&self) -> bool {
+        if self.floors.len() < 25 { return false; }
+        let floor = self.floors.iter().fold([f64::MAX; 2], |a, b| [a[0].min(b[0]), a[1].min(b[1])]);
+        (0..=HUSH - 3).all(|i| { let m = mean(self.last.range(i..i + 3).copied()); (0..2).all(|b| m[b] <= floor[b] + OVER) })
     }
 }
 
@@ -118,7 +162,7 @@ fn connect(core: &pw::core::CoreRc, sh: Arc<Shared>, audio: mpsc::Sender<Cmd>, l
             let Some(d) = b.datas_mut().first_mut() else { return };
             let (from, n) = (d.chunk().offset() as usize, d.chunk().size() as usize);
             let Some(bytes) = d.data().and_then(|b| b.get(from..from + n)) else { return };
-            if !sh.live.load(SeqCst) { *meter = Meter::default(); return; }
+            if !sh.live.load(SeqCst) { *meter = Meter::default(); sh.quiet.store(false, SeqCst); return; }
             let peak = bytes.chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]]).unsigned_abs()).max().unwrap_or(0);
             sh.samples.fetch_add(n as u32 / 2, SeqCst);
             sh.peak.fetch_max(peak as u32, SeqCst);
@@ -126,6 +170,7 @@ fn connect(core: &pw::core::CoreRc, sh: Arc<Shared>, audio: mpsc::Sender<Cmd>, l
             sh.zeros.store(if peak == 0 { sh.zeros.load(SeqCst).saturating_add(quiet) } else { quiet }, SeqCst);
             let _ = audio.send(Cmd::Audio(bytes.to_vec()));
             meter.push(bytes, &*level);
+            sh.quiet.store(meter.room.quiet(), SeqCst);
         })
         .register()?;
     let mut info = spa::param::audio::AudioInfoRaw::new();
@@ -155,5 +200,27 @@ mod tests {
         let wave: Vec<u8> = (0..960).flat_map(|i| (if i >= 640 { 0i16 } else if i % 2 == 0 { 8192 } else { -8192 }).to_le_bytes()).collect();
         for part in wave.chunks(500) { m.push(part, &|db| out.borrow_mut().push(db)); }
         assert_eq!(*out.borrow(), [Some(-12.0), Some(-12.0), None]);
+    }
+
+    /// After a second of the room: these levels (dB over it), one per 20 ms.
+    fn quiet_after(over: &[[f64; 2]]) -> bool {
+        let mut r = Room::default();
+        for i in 0..60 { r.push([-36.0 + (i % 3) as f64, -50.0 + (i % 2) as f64]); }
+        for o in over { r.push([-35.0 + o[0], -49.5 + o[1]]); }
+        r.quiet()
+    }
+
+    #[test]
+    fn when_the_last_word_is_over() {
+        let (voice, room, hiss) = ([10.0, 9.0], [0.0; 2], [0.0, 8.0]);
+        assert!(quiet_after(&[]));
+        assert!(!quiet_after(&[voice; 10]));
+        assert!(!quiet_after(&[[voice; 4], [room; 4]].concat()), "the gap before a t");
+        assert!(quiet_after(&[[voice; 6], [room; 6]].concat()));
+        assert!(!quiet_after(&[hiss; 6]), "an s, only heard up high");
+        // a dictation too short to know the room, or without a gap
+        let mut r = Room::default();
+        for _ in 0..30 { r.push([-36.0, -50.0]); }
+        assert!(!r.quiet());
     }
 }

@@ -2,6 +2,7 @@
 //!
 //!   river            the service
 //!   river wav FILE [SPEED]   sends a 16 kHz mono recording through the engines, to test them (speed 1 is speaking speed)
+//!   river tail FILE MS...    how long it would listen after a release at each of these times in a recording; nothing is sent
 //!   river type TEXT  presses the keys for TEXT in the focused window, the way X11 apps get it
 //!   river level      measures the microphone for 5 seconds; nothing is kept or sent
 //!   river cleanup    gives Esc back, in case the service was killed while dictating
@@ -26,8 +27,10 @@ use typing::{Key, Typing};
 
 /// A shorter press is a tap: hands-free until the next press.
 const TAP: Duration = Duration::from_millis(300);
-/// Keeps listening this long after the release, so the last word isn't cut.
+/// Keeps listening up to this long after the release, so the last word isn't cut. Shorter when that is already over (`mic::Room`).
 const TAIL: Duration = Duration::from_millis(220);
+/// How often to look if it is.
+const TAIL_LOOK: Duration = Duration::from_millis(10);
 /// Stops by itself after this long without new words: a forgotten session would keep sending the room to the cloud.
 const QUIET: Duration = Duration::from_secs(30);
 /// Time for an app to answer the first live text.
@@ -58,6 +61,8 @@ struct Dictation {
     down: Instant,
     hands_free: bool,
     released: Instant,
+    /// how long it listened after that
+    tail: Duration,
     heard: Instant,
     /// its live text is on screen
     shown: bool,
@@ -193,10 +198,11 @@ impl River {
         self.mic.shared.samples.store(0, SeqCst);
         self.mic.shared.peak.store(0, SeqCst);
         self.mic.shared.zeros.store(0, SeqCst);
+        self.mic.shared.quiet.store(false, SeqCst);
         let _ = self.engine.send(Cmd::Start { id: self.last_id, hints: hypr::hints(&window) });
         self.mic.shared.live.store(true, SeqCst);
         if self.all.is_empty() { hypr::grab_esc(true); }
-        self.all.push_back(Dictation { id: self.last_id, window, turn: field.turn, layers: hypr::keyboard_layers(), phase: Phase::Listening, down: at, hands_free: false, released: at, heard: at, shown: false, backup: false, muted: false, samples: (0, Instant::now()), told: false, stopped: false, words: false });
+        self.all.push_back(Dictation { id: self.last_id, window, turn: field.turn, layers: hypr::keyboard_layers(), phase: Phase::Listening, down: at, hands_free: false, released: at, tail: TAIL, heard: at, shown: false, backup: false, muted: false, samples: (0, Instant::now()), told: false, stopped: false, words: false });
         self.look()?;
         self.pill.send(json!({"t": "start"}));
         self.update();
@@ -226,6 +232,7 @@ impl River {
     fn end_audio(&mut self) {
         let Some(d) = self.all.back_mut() else { return };
         d.phase = Phase::Waiting;
+        d.tail = d.released.elapsed();
         let shared = &self.mic.shared;
         shared.live.store(false, SeqCst);
         let quiet = if shared.samples.load(SeqCst) == 0 { "No sound from the mic" } else { "The mic is muted" };
@@ -309,7 +316,7 @@ impl River {
             Some("No text field here")
         };
         let d = self.all.front().unwrap();
-        eprintln!("{} words by {engine}, {} ms after release", text.split(' ').count(), d.released.elapsed().as_millis());
+        eprintln!("{} words by {engine}, {} ms after release, {} of them listening", text.split(' ').count(), d.released.elapsed().as_millis(), d.tail.as_millis());
         if let Some(why) = problem { self.to_clipboard("content_paste", why, "Text", false, &text); }
         self.drop_front()
     }
@@ -333,7 +340,7 @@ impl River {
             let (samples, sound) = (shared.samples.load(SeqCst), shared.peak.load(SeqCst) != 0);
             if samples != d.samples.0 { d.samples = (samples, now); }
             match d.phase {
-                Phase::Tail(t) if now >= t => self.end_audio(),
+                Phase::Tail(t) if now >= t || shared.quiet.load(SeqCst) => self.end_audio(),
                 Phase::Listening if now >= d.heard + QUIET => self.halt("stop_circle", "Stopped after 30 quiet seconds"),
                 // with nothing at all so far, the end says so
                 Phase::Listening if now >= d.samples.1 + NO_SOUND => if samples == 0 { self.stop(now) } else { self.halt("mic_off", "The mic stopped") },
@@ -354,7 +361,7 @@ impl River {
             if self.pill.is_new() { self.update(); }
         }
         let next = self.all.back().and_then(|d| match d.phase {
-            Phase::Tail(t) => Some(t),
+            Phase::Tail(t) => Some(t.min(now + TAIL_LOOK)),
             Phase::Listening => Some(d.heard + QUIET),
             Phase::Waiting => None,
         });
@@ -437,16 +444,32 @@ fn serve() -> Result<()> {
     }
 }
 
-/// Reads a recording and prints what the service would type.
-fn wav(path: &str, speed: f64) -> Result<()> {
+fn samples(path: &str) -> Result<Vec<u8>> {
     let file = std::fs::read(path)?;
     let start = file.windows(4).position(|w| w == b"data").ok_or_else(|| anyhow::anyhow!("not a wav file"))? + 8;
+    Ok(file[start..].to_vec())
+}
+
+fn tail(path: &str, releases: &[&str]) -> Result<()> {
+    let quiet = mic::quiet(&samples(path)?);
+    for r in releases {
+        let r: usize = r.parse()?;
+        // the mic is a piece behind
+        let t = (0..TAIL.as_millis() as usize).step_by(20).find(|t| ((r + t) / 20).checked_sub(2).and_then(|i| quiet.get(i)).is_some_and(|q| *q));
+        println!("{r}\t{}", t.unwrap_or(TAIL.as_millis() as usize));
+    }
+    Ok(())
+}
+
+/// Reads a recording and prints what the service would type.
+fn wav(path: &str, speed: f64) -> Result<()> {
+    let pcm = samples(path)?;
     let (tx, rx) = mpsc::channel();
     let (out, events) = mpsc::channel();
     let t = std::thread::spawn(move || Engine::new(rx, Arc::new(AtomicU64::new(0)), move |o| { let _ = out.send((o, Instant::now())); }).run());
     tx.send(Cmd::Start { id: 1, hints: hypr::hints(&Default::default()) })?;
     let t0 = Instant::now();
-    for (i, c) in file[start..].chunks(640).enumerate() {
+    for (i, c) in pcm.chunks(640).enumerate() {
         std::thread::sleep((t0 + Duration::from_secs_f64(0.02 * (i as f64 + 1.0) / speed)).saturating_duration_since(Instant::now()));
         tx.send(Cmd::Audio(c.to_vec()))?;
     }
@@ -496,13 +519,14 @@ fn main() -> Result<()> {
         [] => serve(),
         ["wav", path] => wav(path, 1.0),
         ["wav", path, speed] => wav(path, speed.parse()?),
+        ["tail", path, ref releases @ ..] => tail(path, releases),
         ["type", text] => { let mut t = Typing::connect()?.ok_or_else(|| anyhow::anyhow!("another input method is running, maybe River itself"))?;
             anyhow::ensure!(t.press_keys(text)?, "a character has no key");
             Ok(())
         }
         ["level"] => level(5),
         ["cleanup"] => Ok(hypr::grab_esc(false)),
-        _ => anyhow::bail!("usage: river | river wav FILE [SPEED] | river type TEXT | river level | river cleanup"),
+        _ => anyhow::bail!("usage: river | river wav FILE [SPEED] | river tail FILE MS... | river type TEXT | river level | river cleanup"),
     }
 }
 

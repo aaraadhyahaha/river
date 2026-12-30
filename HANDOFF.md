@@ -2,9 +2,10 @@
 
 System-wide push-to-talk dictation for this Hyprland laptop. The plan is `PLAN.md`. Steps 1 to 5 and the polished pill are **live since
 2026-12-30, 16:04**. The user saw the before/after video (`preview/pill-before-after.mp4`), liked it and asked for it to go live.
-The live binary is the current `src`. The one before (step 4) is `target/river.step4`.
+The live binary is the current `src`. The one before job 2 is `target/river.before-speed`, step 4 is `target/river.step4`.
 
-**Next: job 2.** The user clears the conversation before it (agreed 2026-12-30).
+Job 2 (speed) went live that day at 17:20.
+**Next: the new times from the log, for the README** (end of job 2 below).
 
 ### Job 1: the README (done, pushed 2026-12-30 as `1b61f42`)
 - The user disliked the first version (plain text with two screen recordings). They wanted drawn SVGs for most of the information, guided by impeccable.
@@ -14,16 +15,21 @@ The live binary is the current `src`. The one before (step 4) is `target/river.s
 - **Found on the way, in the code, not tested or fixed (X11 apps only):** River can't recognise a password field there and types into it; with no text field in
   focus the keys can act as shortcuts; `us_key` in `typing.rs` assumes a US layout. The README says so; `PLAN.md` doesn't.
 
-### Job 2: speed
-- **Now:** the text comes 0.40-0.45 s after the release (three real dictations, 2026-12-30). The plan's target is about 0.3 s.
-- **Where it goes:** 0.22 s is `TAIL` (`src/main.rs`: it keeps listening so the last word isn't cut), and about 0.2 s is AssemblyAI's answer after the audio ends.
-- **Ideas, none tried:** end the tail early when it is already quiet (`mic.rs` knows the loudness every 20 ms, but the fan is only about 11 dB below the voice, so
-  compare with the room's level, as `meter` in the shell's `riverModel.ts` does); ask for the final text before the tail is over and ask again if speech followed;
-  see where the 0.2 s goes (`river wav FILE` prints the time after the end).
-- **Must not get worse:** words wrong (3.5% / 2.8%, `bench/score.py`), above all the last word. Measure that first, with recordings cut at the moment of release.
-  The recordings are 20 plus 10 sentences and end with silence, so a release right on the last word has to be simulated.
-- Afterwards run `drive.py feed|apps|safety|edge` and `harden.py tap|mic|long`. The pill counts on `TAIL` too: `const TAIL` in `riverModel.ts`.
-- The user sees the numbers before it goes live.
+### Job 2: speed (live since 2026-12-30, 17:20, after the user saw the numbers)
+- **What changed:** the tail ends as soon as the room has been quiet for 120 ms, counting from before the release (`Room` in `mic.rs`); 220 ms is still the most.
+  It compares with the quietest 100 ms of the last 10 s, in the whole sound and in the high sounds alone (a final "s" or "t" under the fan). In doubt: the whole tail.
+  The log now says how much of the time was listening. `river tail FILE MS...` prints the tail for a release at that moment, offline.
+- **Release to answer** (simulated, 30 recordings, key click mixed in): released 120-200 ms after the last word 0.45 -> 0.23 s; 50 ms after it or sooner still about 0.44 s,
+  because the key's click hides the quiet. Live before the change: 7 dictations, median 420 ms. How early the user lets go isn't known; the log will show it.
+- **Accuracy:** 90 releases: words wrong 2.7% old, 3.0% new. The 8 sentences that waver, 12 times each: 7.8% old, 5.9% new; last word wrong 39 and 34 of 96. No worse.
+  A cut inside the last word gets it wrong in about 30%, from its end on in about 7%, the same up to 220 ms. Adding 0.2 s of room noise didn't clearly help; left out.
+- **The other 0.2 s** is AssemblyAI's: 0.10-0.15 s of it is the way to the EU server and back. Not ours to shorten.
+- **Found, not fixed (also in the live build):** on a reused connection (more than 4 dictations in a minute) AssemblyAI sometimes returns its last live guess as the final text
+  and loses the end. Nearly every time with low-01, the longest recording, when the guess came less than 0.4 s before the end; once in about 490
+  later turns with the others (now-14). Never in 34 first turns on a new connection. `vad_threshold` doesn't help.
+- Tests: `cargo test`, `drive.py feed|safety|apps|edge`, `harden.py tap|mic|sleep|long|ime|lock` passed. `harden.py net` was not run (`engine.rs` is unchanged).
+- AssemblyAI also limits connections at the same time: the 12th was refused.
+- **To do:** it hasn't been tried with the real key and mic yet. After some dictations, take the new times from the log, then change `timing` in `docs/draw/figures.py`, its alt text and the README together, and `PLAN.md` line 26.
 
 Dropped by the user on 2026-12-30: trying a real sleep and wake (too tedious; only a faked clock was tested), and the question about the first four tries that heard
 nothing (they don't remember). The laptop has no mute key.

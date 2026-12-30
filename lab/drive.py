@@ -149,7 +149,7 @@ def feed():
     sh = shell(); r = river(); wins = {n: app(n) for n in ["kitty", "chrome", "electron"]}; a, text = wins["electron"]; focus(a); keys().wait(); told = notes()
     m = since(sh); speak(); ms, _ = m.first(lambda x: x["t"] == "start"); check("start soon after the key", ms is not None and ms < 100, ms, "ms")
     check("start, listen, stop, wait, end", m.steps() == ["start", "listen", "stop", "wait", "end"], m.steps(), [(ms, {k: v for k, v in x.items() if k != "t"}) for ms, x in m.all("listen", "stop", "wait", "end")])
-    tail = m.all("wait")[0][0] - m.all("stop")[0][0]; check("stop at the release, before the tail; wait knows of the words", 180 < tail < 300 and m.all("wait")[-1][1]["words"] is True, tail, "ms")
+    tail = m.all("wait")[0][0] - m.all("stop")[0][0]; check("stop at the release, wait knows of the words", 0 <= tail < 300 and m.all("wait")[-1][1]["words"] is True, tail, "ms")
     check("the release says that words were heard already", m.all("stop")[0][1].get("words") is True, m.all("stop")[0][1])
     lv = m.all("level"); db = [x["db"] if x["db"] is not None else -99 for _, x in lv]; rate = (len(lv) - 1) / (lv[-1][0] - lv[0][0]) * 1000; gaps = sorted(y[0] - x[0] for x, y in zip(lv, lv[1:]))
     check("about 50 levels a second, and speech raises them", 47 < rate < 53 and max(db[:4]) < -60 and sorted(db)[-20] > -35, round(rate, 1), "a second, longest gap", gaps[-1], "ms, first", db[:4], "loudest", max(db))
@@ -176,7 +176,10 @@ def feed():
     plain = tmp + "/plain.html"; open(plain, "w").write("<title>PLAIN</title><body>none")
     b = new_window(["google-chrome-stable", f"--user-data-dir={tmp}/plain", "--no-first-run", "--no-default-browser-check", "--password-store=basic", f"--app=file://{plain}"], "PLAIN"); time.sleep(.8); focus(b); m = since(sh); speak()
     check("no text field: a note, text copied", m.notes() == [("content_paste", "No text field here. Text copied")] and "latency" in clip().lower() and notes() == told, m.steps(), m.notes(), m.all("place")[0][1])
-    focus(wins["chrome"][0]); use = []
+    focus(wins["chrome"][0])
+    m = since(sh); n = count(); k = keys("-P", "Alt_R", "-s", 1300, "-p", "Alt_R"); time.sleep(.1); p = play(SHORT); k.wait(); p.wait(); settled(n); wait(lambda: m.all("end"), 8); tail = m.all("wait")[0][0] - m.all("stop")[0][0]; check("released in the middle of a word: the whole tail", 180 < tail < 300, tail, "ms")
+    m = since(sh); speak(secs=2.6); tail = m.all("wait")[0][0] - m.all("stop")[0][0]; check("released after a pause: no tail", tail < 60, tail, "ms")
+    use = []
     for on in True, False:
         if not on: sh.close()
         t, t0 = ticks(r), time.time(); speak(REC + "low-17.wav", 5.8); use.append((ticks(r) - t, round(time.time() - t0, 1)))

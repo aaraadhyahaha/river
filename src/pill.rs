@@ -3,7 +3,7 @@
 //!
 //!   {"t":"start"}                                      a new dictation
 //!   {"t":"listen","ms":1200,"hands":false,"backup":false,"muted":false}
-//!   {"t":"stop","words":true}                          a key ended the listening; `wait` follows 0.2 s later. Can come twice.
+//!   {"t":"stop","words":true}                          a key ended the listening; `wait` follows within 0.2 s. Can come twice.
 //!                                                      `words`: some were heard already
 //!   {"t":"wait","backup":false,"words":true}           the audio has ended, the text is on its way. `words`: some were heard
 //!                                                      so far. It comes again when that or `backup` changes
