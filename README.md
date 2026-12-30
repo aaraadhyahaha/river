@@ -5,7 +5,7 @@
 
 River types what you say into the app you are using. **Your speech is recognised in the cloud**, by AssemblyAI or Deepgram; there is no offline mode.
 
-[Using it](#using-it) · [Where your speech goes](#where-your-speech-goes) · [Where the text lands](#where-the-text-lands) · [Install](#install) · [Speed and accuracy](#speed-and-accuracy) · [Limits](#limits)
+[Using it](#using-it) · [Maths and chemistry](#maths-and-chemistry) · [Where your speech goes](#where-your-speech-goes) · [Where the text lands](#where-the-text-lands) · [Install](#install) · [Speed and accuracy](#speed-and-accuracy) · [Limits](#limits)
 
 ## Using it
 
@@ -15,6 +15,17 @@ River types what you say into the app you are using. **Your speech is recognised
 </picture>
 
 A live draft appears underlined at your cursor while you speak, and the final text replaces it. River never presses Enter, and it takes over Esc only while you dictate. Tested in Chrome, Zen, kitty and Electron 45.
+
+## Maths and chemistry
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/notation-dark.svg">
+  <img src="docs/notation-light.svg" width="100%" alt="Say it in words and River types the notation. &quot;d of x y is equal to x d y plus y d x&quot; becomes d(xy) = xdy + ydx. &quot;d y by d x&quot; becomes dy/dx. &quot;two H two plus O two gives two H two O&quot; becomes 2H₂ + O₂ → 2H₂O. &quot;C r two O seven two minus&quot; becomes Cr₂O₇²⁻. &quot;delta G naught equals minus n F E naught cell&quot; becomes ΔG° = -nFE°cell. &quot;one point eight into ten to the power minus ten&quot; becomes 1.8 × 10⁻¹⁰.">
+</picture>
+
+Say "gives" for the arrow, because the engine often mishears "arrow". "Double arrow" writes ⇌ when it is heard right. Orbitals work too: "s p three" becomes sp³, and "three d five four s one" becomes 3d⁵ 4s¹.
+
+Names that only look like formulas, such as S3, F5 or an h2 heading, stay as they are unless there is other chemistry around them. X11 apps get plain keys instead, such as `H2O -> H+`.
 
 ## Where your speech goes
 
@@ -68,21 +79,6 @@ cargo build --release
 Keep the source folder after building: the binary reads `words.txt` from there. If you clone somewhere other than `~/Projects/river`, change both paths in [`river.service`](river.service) in step 4.
 
 Edit `words.txt` to hold the names and terms you say often, one per line. The file in the repo is only a starting list. Changes apply from your next dictation, with no rebuild. River sends at most 100 entries of up to 50 characters. Leave out common words and formulas: they cause mistakes.
-
-River writes spoken calculus as notation: "d of x y is equal to x d y plus y d x" becomes `d(xy) = xdy + ydx`, and "d y by d x" becomes `dy/dx`.
-
-It does the same for chemistry:
-
-| You say | River types |
-|---|---|
-| H two S O four plus two N a O H gives N a two S O four plus two H two O | H₂SO₄ + 2NaOH → Na₂SO₄ + 2H₂O |
-| N two plus three H two double arrow two N H three | N₂ + 3H₂ ⇌ 2NH₃ |
-| C r two O seven two minus, F e three plus | Cr₂O₇²⁻, Fe³⁺ |
-| delta G naught equals minus n F E naught cell | ΔG° = -nFE°cell |
-| one point eight into ten to the power minus ten | 1.8 × 10⁻¹⁰ |
-| s p three hybridised, three d five four s one | sp³ hybridized, 3d⁵ 4s¹ |
-
-Say "gives" rather than "arrow": the engine hears it better. X11 apps get plain keys instead, such as `H2O -> H+`. Names that only look like formulas, such as S3, F5 or an h2 heading, stay as they are unless there is other chemistry around them.
 
 ### 2. Store your keys
 

@@ -268,7 +268,41 @@ def accuracy(T):
         out.append(text(x0, 278, f"{low} with the mic turned down to 46%", 18, "sans", T["soft"], features=F))
     return svg(W, 288, "Words wrong in every 200: AssemblyAI 7, Deepgram 30", "".join(out))
 
-FIGS = dict(hero=hero, gestures=gestures, route=route, delta=delta, pill=pill, timing=timing, accuracy=accuracy)
+# ---------------------------------------------------------------- maths and chemistry
+def formula(x, y, s, size, T):
+    """Notation in the serif. Small digits and signs are set from the ordinary ones and arrows are drawn. Returns the drawing and its end."""
+    SUB, SUP = dict(zip("₀₁₂₃₄₅₆₇₈₉", "0123456789")), dict(zip("⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻", "0123456789+−"))
+    kind = lambda c: "sub" if c in SUB else "sup" if c in SUP else "arrow" if c == "→" else ""
+    out = []; i = 0; F = {"lnum": True}
+    while i < len(s):
+        k = kind(s[i]); j = i
+        while j < len(s) and kind(s[j]) == k: j += 1
+        run = s[i:j]; i = j
+        if k == "arrow":
+            a, b, m = x + 1, x + size * .95, y - size * .27
+            out.append(f'<path d="M{n(a)} {n(m)}L{n(b)} {n(m)}M{n(b-6)} {n(m-5)}L{n(b)} {n(m)}L{n(b-6)} {n(m+5)}" stroke="{T["ink"]}" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'); x = b + 1
+            continue
+        z, dy = size, 0
+        if k: run = "".join((SUB if k == "sub" else SUP)[c] for c in run); z = size * .64; dy = size * (.16 if k == "sub" else -.36)
+        run = run.replace("-", "−"); out.append(text(x, y + dy, run, z, "serif", T["ink"], features=F)); x += width(run, z, "serif", features=F) + (.6 if k else 0)
+    return "".join(out), x
+
+def notation(T):
+    """What chem.rs and maths.rs write for these words."""
+    X = 500; out = [text(0, 28, "You say", 28, "waterbold", T["ink"]), text(X, 28, "River types", 28, "waterbold", T["ink"])]
+    rows = [("d of x y is equal to x d y plus y d x", "d(xy) = xdy + ydx"), ("d y by d x", "dy/dx"),
+            ("two H two plus O two gives two H two O", "2H₂ + O₂ → 2H₂O"), ("C r two O seven two minus", "Cr₂O₇²⁻"),
+            ("delta G naught equals minus n F E naught cell", "ΔG° = -nFE°cell"), ("one point eight into ten to the power minus ten", "1.8 × 10⁻¹⁰")]
+    for i, (said, typed) in enumerate(rows):
+        y = 100 + i * 78; end = width(said, 20)
+        assert end < X - 60, said
+        out.append(text(0, y - 20, said, 20, "sans", T["soft"]))
+        g, x1 = formula(X, y - 12, typed, 31, T); out.append(g)
+        # the voice runs under the words said, then straightens into the line under what is typed
+        out.append(f'<path d="{speech(0, end, y, 9, 2.4, seed=30 + i)}" fill="{T["main"]}"/>' + line(end, y, x1 + 3, y, T["main"], 2.4) + caret(x1 + 6, y - 36, 34, T["ink"]))
+    return svg(W, 508, "Spoken maths and chemistry, and the notation River types for it", "".join(out))
+
+FIGS = dict(hero=hero, gestures=gestures, route=route, delta=delta, pill=pill, timing=timing, accuracy=accuracy, notation=notation)
 def make(job):
     f, t = job; (OUT / f"{f}-{t}.svg").write_text(FIGS[f](THEMES[t]))
 if __name__ == "__main__":
