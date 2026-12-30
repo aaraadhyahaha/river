@@ -77,8 +77,8 @@ the last code. The silent sink was unloaded afterwards: load it again before any
 
 ### Job 1: the README (done, pushed 2026-12-30 as `1b61f42`)
 - The user disliked the first version (plain text with two screen recordings). They wanted drawn SVGs for most of the information, guided by impeccable.
-- Seven figures in `docs/`, each dark and light, drawn by `docs/draw/figures.py` (its top says how to run it and which fonts it needs). The numbers in them are
-  written by hand: change them there, in the alt text and in the README together.
+- Eight figures in `docs/`, each dark and light, drawn by `docs/draw/figures.py` (its top says how to run it and which fonts it needs), and the README's headings in
+  `docs/headings/`, drawn by `docs/draw/headers.py`. The numbers in the figures are written by hand: change them there, in the alt text and in the README together.
 - Labels are small on a phone. There is still no licence: ask the user before adding one.
 - **Found on the way, in the code, not tested or fixed (X11 apps only):** River can't recognise a password field there and types into it; with no text field in
   focus the keys can act as shortcuts; `us_key` in `typing.rs` assumes a US layout. The README says so; `PLAN.md` doesn't.

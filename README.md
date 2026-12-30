@@ -5,9 +5,11 @@
 
 River types what you say into the app you are using. **Your speech is recognised in the cloud**, by AssemblyAI or Deepgram; there is no offline mode.
 
-[Using it](#using-it) · [Maths and chemistry](#maths-and-chemistry) · [Where your speech goes](#where-your-speech-goes) · [Where the text lands](#where-the-text-lands) · [Install](#install) · [Speed and accuracy](#speed-and-accuracy) · [Limits](#limits)
+[Usage](#usage) · [Maths and chemistry](#maths-and-chemistry) · [Privacy and cost](#privacy-and-cost) · [Text output](#text-output) · [Installation](#installation) · [Speed and accuracy](#speed-and-accuracy) · [Limitations](#limitations)
 
-## Using it
+<h2><a name="usage"></a><picture><source
+  media="(prefers-color-scheme: dark)" srcset="docs/headings/usage-dark.svg"><img
+  src="docs/headings/usage-light.svg" alt="Usage"></picture></h2>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/gestures-dark.svg">
@@ -16,7 +18,9 @@ River types what you say into the app you are using. **Your speech is recognised
 
 A live draft appears underlined at your cursor while you speak, and the final text replaces it. River never presses Enter, and it takes over Esc only while you dictate. Tested in Chrome, Zen, kitty and Electron 45.
 
-## Maths and chemistry
+<h2><a name="maths-and-chemistry"></a><picture><source
+  media="(prefers-color-scheme: dark)" srcset="docs/headings/maths-and-chemistry-dark.svg"><img
+  src="docs/headings/maths-and-chemistry-light.svg" alt="Maths and chemistry"></picture></h2>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/notation-dark.svg">
@@ -27,7 +31,9 @@ Say "gives" for the arrow, because the engine often mishears "arrow". "Double ar
 
 Names that only look like formulas, such as S3, F5 or an h2 heading, stay as they are unless there is other chemistry around them. X11 apps get plain keys instead, such as `H2O -> H+`.
 
-## Where your speech goes
+<h2><a name="privacy-and-cost"></a><picture><source
+  media="(prefers-color-scheme: dark)" srcset="docs/headings/privacy-and-cost-dark.svg"><img
+  src="docs/headings/privacy-and-cost-light.svg" alt="Privacy and cost"></picture></h2>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/route-dark.svg">
@@ -39,7 +45,9 @@ Names that only look like formulas, such as S3, F5 or an h2 heading, stay as the
 - **Never sent:** window titles. The log holds timings and errors, never your text.
 - **Microphone:** it stays open for 2 minutes after you dictate, because a cold one needs about 0.2 s to reach full level. River throws that audio away, but a mic-in-use light will stay on.
 
-## Where the text lands
+<h2><a name="text-output"></a><picture><source
+  media="(prefers-color-scheme: dark)" srcset="docs/headings/text-output-dark.svg"><img
+  src="docs/headings/text-output-light.svg" alt="Text output"></picture></h2>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/delta-dark.svg">
@@ -48,9 +56,13 @@ Names that only look like formulas, such as S3, F5 or an h2 heading, stay as the
 
 X11 apps are the exception. River can't tell whether one has a text field in focus, or whether that field is for a password. So **don't dictate into an X11 password field**, and click into a text field first: otherwise the keys River presses can act as shortcuts.
 
-## Install
+<h2><a name="installation"></a><picture><source
+  media="(prefers-color-scheme: dark)" srcset="docs/headings/installation-dark.svg"><img
+  src="docs/headings/installation-light.svg" alt="Installation"></picture></h2>
 
-### What you need
+<h3><a name="requirements"></a><picture><source
+  media="(prefers-color-scheme: dark)" srcset="docs/headings/requirements-dark.svg"><img
+  src="docs/headings/requirements-light.svg" alt="Requirements"></picture></h3>
 
 - **Hyprland with a Lua config.** River adds and removes its Esc bind through Lua. Tested with Hyprland 0.57.2.
 - **PipeWire** (tested with 1.6.12).
@@ -68,7 +80,9 @@ sudo pacman -S --needed base-devel rustup clang libpipewire openssl \
 rustup default stable
 ```
 
-### 1. Build
+<h3><a name="1-build"></a><picture><source
+  media="(prefers-color-scheme: dark)" srcset="docs/headings/1-build-dark.svg"><img
+  src="docs/headings/1-build-light.svg" alt="1. Build"></picture></h3>
 
 ```sh
 git clone https://github.com/aaraadhyahaha/river ~/Projects/river
@@ -80,7 +94,9 @@ Keep the source folder after building: the binary reads `words.txt` from there. 
 
 Edit `words.txt` to hold the names and terms you say often, one per line. The file in the repo is only a starting list. Changes apply from your next dictation, with no rebuild. River sends at most 100 entries of up to 50 characters. Leave out common words and formulas: they cause mistakes.
 
-### 2. Store your keys
+<h3><a name="2-store-the-api-keys"></a><picture><source
+  media="(prefers-color-scheme: dark)" srcset="docs/headings/2-store-the-api-keys-dark.svg"><img
+  src="docs/headings/2-store-the-api-keys-light.svg" alt="2. Store the API keys"></picture></h3>
 
 Each command asks for the key and saves it in your keyring.
 
@@ -89,7 +105,9 @@ secret-tool store --label="River AssemblyAI" service river engine assemblyai
 secret-tool store --label="River Deepgram" service river engine deepgram
 ```
 
-### 3. Bind the key
+<h3><a name="3-set-the-keybind"></a><picture><source
+  media="(prefers-color-scheme: dark)" srcset="docs/headings/3-set-the-keybind-dark.svg"><img
+  src="docs/headings/3-set-the-keybind-light.svg" alt="3. Set the keybind"></picture></h3>
 
 Add this to your Hyprland Lua config and reload it:
 
@@ -99,7 +117,9 @@ hl.bind("Alt_R", hl.dsp.global("river:talk"), { ignore_mods = true })
 
 To talk with a different key, change `Alt_R`.
 
-### 4. Start the service
+<h3><a name="4-start-the-service"></a><picture><source
+  media="(prefers-color-scheme: dark)" srcset="docs/headings/4-start-the-service-dark.svg"><img
+  src="docs/headings/4-start-the-service-light.svg" alt="4. Start the service"></picture></h3>
 
 ```sh
 mkdir -p ~/.config/systemd/user
@@ -115,7 +135,9 @@ To check the microphone, run `target/release/river level`. It measures for 5 sec
 
 After changing the code, run `cargo build --release && systemctl --user restart river`.
 
-## The pill
+<h2><a name="status-pill"></a><picture><source
+  media="(prefers-color-scheme: dark)" srcset="docs/headings/status-pill-dark.svg"><img
+  src="docs/headings/status-pill-light.svg" alt="Status pill"></picture></h2>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/pill-dark.svg">
@@ -126,7 +148,9 @@ The pill shows that River is listening and tells you when something needs attent
 
 Without that shell you get the same notes as ordinary notifications. To build your own, listen on the socket described at the top of [`src/pill.rs`](src/pill.rs).
 
-## Speed and accuracy
+<h2><a name="speed-and-accuracy"></a><picture><source
+  media="(prefers-color-scheme: dark)" srcset="docs/headings/speed-and-accuracy-dark.svg"><img
+  src="docs/headings/speed-and-accuracy-light.svg" alt="Speed and accuracy"></picture></h2>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/timing-dark.svg">
@@ -146,7 +170,9 @@ Each dash is one word in 200, and the marked ones came out wrong. Which ones are
 
 At rest River used 0% CPU and 16 MB of memory, and 0.6% CPU while the mic was still open.
 
-## When something goes wrong
+<h2><a name="error-handling"></a><picture><source
+  media="(prefers-color-scheme: dark)" srcset="docs/headings/error-handling-dark.svg"><img
+  src="docs/headings/error-handling-light.svg" alt="Error handling"></picture></h2>
 
 - **The network drops.** River keeps listening and retries. It gives up after 25 seconds while you talk, or 10 seconds after you let go, and copies what it had heard.
 - **AssemblyAI fails.** Deepgram takes over, and River sends it what you already said.
@@ -154,7 +180,9 @@ At rest River used 0% CPU and 16 MB of memory, and 0.6% CPU while the mic was st
 - **The computer slept.** River stops listening when it wakes. This has only been tested with a simulated clock.
 - **IBus or Fcitx is running.** River says so once, waits for it to stop, and then works.
 
-## Commands
+<h2><a name="commands"></a><picture><source
+  media="(prefers-color-scheme: dark)" srcset="docs/headings/commands-dark.svg"><img
+  src="docs/headings/commands-light.svg" alt="Commands"></picture></h2>
 
 | Command | What it does |
 |---|---|
@@ -166,13 +194,17 @@ At rest River used 0% CPU and 16 MB of memory, and 0.6% CPU while the mic was st
 
 The binary is `target/release/river`; nothing puts it on your `PATH`.
 
-## Development
+<h2><a name="development"></a><picture><source
+  media="(prefers-color-scheme: dark)" srcset="docs/headings/development-dark.svg"><img
+  src="docs/headings/development-light.svg" alt="Development"></picture></h2>
 
 `cargo test --release` runs the unit tests. If the service runs from `target/release`, set `CARGO_TARGET_DIR` to another folder for test builds.
 
 River is one Rust process: PipeWire for the audio, a WebSocket to the engine, and a Wayland input method for the typing. [`lab/`](lab) has end-to-end tests that need a separate test compositor, which isn't included. [`bench/`](bench) compares the engines, without the voice recordings. [`docs/draw/`](docs/draw) draws the pictures on this page.
 
-## Limits
+<h2><a name="limitations"></a><picture><source
+  media="(prefers-color-scheme: dark)" srcset="docs/headings/limitations-dark.svg"><img
+  src="docs/headings/limitations-light.svg" alt="Limitations"></picture></h2>
 
 - English only.
 - No offline mode.
