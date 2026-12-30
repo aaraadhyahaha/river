@@ -4,17 +4,15 @@ System-wide push-to-talk dictation for this Hyprland laptop. The plan is `PLAN.m
 2026-12-30, 16:04**. The user saw the before/after video (`preview/pill-before-after.mp4`), liked it and asked for it to go live.
 The live binary is the current `src`. The one before (step 4) is `target/river.step4`.
 
-**Next, in this order. The user clears the conversation between the two (agreed 2026-12-30).**
+**Next: job 2.** The user clears the conversation before it (agreed 2026-12-30).
 
-### Job 1: a README for GitHub
-- The user asked for a **Sonnet subagent** (Agent tool, `model: "sonnet"`) that writes a professional `README.md`, guided by the impeccable plugin (skill
-  `impeccable:impeccable`). Review what it writes, show the user, and push once they are happy.
-- Give it the facts: `PLAN.md` (how it works, the engines, accuracy, cost), this file, `src/main.rs` (the commands), `river.service`, `words.txt`. Every claim and
-  number has to come from there. The keys live in the keyring: `secret-tool store` with `service river engine assemblyai|deepgram`.
-- The pill is in the public `hypr-dotfiles` (`ags/widget/river`), and so is the Right Alt bind (`hypr/conf/binds.lua`). Without that shell River uses notifications.
-- For pictures: `preview/pill-before-after.mp4`, or play any state in the lab with `lab/pill.py`. GitHub doesn't play an mp4 from the repo inside a README; a GIF or
-  WebP works. Nothing from `bench/recordings`.
-- There is no licence. Ask the user before adding one. The repo is private.
+### Job 1: the README (done, pushed 2026-12-30 as `1b61f42`)
+- The user disliked the first version (plain text with two screen recordings). They wanted drawn SVGs for most of the information, guided by impeccable.
+- Seven figures in `docs/`, each dark and light, drawn by `docs/draw/figures.py` (its top says how to run it and which fonts it needs). The numbers in them are
+  written by hand: after job 2, change `timing` there, its alt text and the README together.
+- Labels are small on a phone. There is still no licence: ask the user before adding one.
+- **Found on the way, in the code, not tested or fixed (X11 apps only):** River can't recognise a password field there and types into it; with no text field in
+  focus the keys can act as shortcuts; `us_key` in `typing.rs` assumes a US layout. The README says so; `PLAN.md` doesn't.
 
 ### Job 2: speed
 - **Now:** the text comes 0.40-0.45 s after the release (three real dictations, 2026-12-30). The plan's target is about 0.3 s.
