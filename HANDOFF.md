@@ -7,6 +7,14 @@ The live binary is the current `src`. The one before job 2 is `target/river.befo
 Job 2 (speed) went live that day at 17:20.
 **Next: the new times from the log, for the README** (end of job 2 below).
 
+### The user's terms and maths (live since 2026-12-30, evening)
+- `words.txt` had only starter words; 12 of the user's terms were added. Synthetic voices with the fan's noise: 30 -> 36 of 36 terms right. The 30 recordings: the same
+  words wrong (2.3% / 1.1%). Not tested with the user's voice saying them. They may send more terms.
+- `src/maths.rs` rewrites calculus in the live and the final text: "d(x, y) is equal to x dy plus y dx" -> "d(xy) = xdy + ydx", "dy by dx" -> "dy/dx". Only next to a
+  differential, or a d(...) of two letters. 552 transcripts of ordinary sentences stayed as they were. No powers, roots, fractions or trig yet.
+- Don't put formulas in `words.txt`: the engine then dropped "plus" and "is equal to". AssemblyAI's `prompt` (context) added nothing over the names.
+- The binary before this is `target/river.before-maths`.
+
 ### Job 1: the README (done, pushed 2026-12-30 as `1b61f42`)
 - The user disliked the first version (plain text with two screen recordings). They wanted drawn SVGs for most of the information, guided by impeccable.
 - Seven figures in `docs/`, each dark and light, drawn by `docs/draw/figures.py` (its top says how to run it and which fonts it needs). The numbers in them are

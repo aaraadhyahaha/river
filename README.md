@@ -67,7 +67,9 @@ cargo build --release
 
 Keep the source folder after building: the binary reads `words.txt` from there. If you clone somewhere other than `~/Projects/river`, change both paths in [`river.service`](river.service) in step 4.
 
-Edit `words.txt` to hold the names and terms you say often, one per line. The file in the repo is only a starting list. Changes apply from your next dictation, with no rebuild. River sends at most 100 entries of up to 50 characters.
+Edit `words.txt` to hold the names and terms you say often, one per line. The file in the repo is only a starting list. Changes apply from your next dictation, with no rebuild. River sends at most 100 entries of up to 50 characters. Leave out common words and formulas: they cause mistakes.
+
+River writes spoken calculus as notation: "d of x y is equal to x d y plus y d x" becomes `d(xy) = xdy + ydx`, and "d y by d x" becomes `dy/dx`.
 
 ### 2. Store your keys
 

@@ -9,6 +9,7 @@
 mod clock;
 mod engine;
 mod hypr;
+mod maths;
 mod mic;
 mod pill;
 mod typing;
@@ -275,7 +276,7 @@ impl River {
         let Some(d) = self.all.front_mut().filter(|d| d.id == id) else { return Ok(()) };
         if !field.active || field.secret() || !d.in_place(&field) { return Ok(()); }
         let first = !std::mem::replace(&mut d.shown, true);
-        let text = one_line(text);
+        let text = maths::write(&one_line(text));
         let (before, _) = if first { self.show_first(&text)? } else { field.spaces() };
         self.typing.live(&format!("{before}{text}"))
     }
@@ -290,7 +291,7 @@ impl River {
 
     fn done(&mut self, id: u64, text: &str, engine: &str) -> Result<()> {
         if self.all.front().is_none_or(|d| d.id != id) { return Ok(()); }
-        let text = one_line(text);
+        let text = maths::write(&one_line(text));
         if text.is_empty() {
             eprintln!("{engine} heard nothing");
             if !self.all.front().unwrap().told { self.note(json!({"t": "note", "icon": "mic", "text": "No words heard", "alert": false, "empty": true}), "No words heard"); }
@@ -428,7 +429,7 @@ fn serve() -> Result<()> {
                     eprintln!("failed: {why}");
                     let what = failure(&why);
                     if !text.is_empty() {
-                        r.to_clipboard("wifi_off", what, "First part", true, &one_line(&text));
+                        r.to_clipboard("wifi_off", what, "First part", true, &maths::write(&one_line(&text)));
                     } else if !r.all.front().is_some_and(|d| d.told) {
                         r.say("wifi_off", &format!("{what}. Nothing was typed"), true);
                     }
