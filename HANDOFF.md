@@ -13,11 +13,11 @@ The live binary is the current `src`. The one before (step 4) is `target/river.s
 - `python3 ~/.claude/jobs/3118331b/tmp/s5/splits.py` shows which builds split (half a minute, nothing is sent or played). More than one time in the list: it splits.
 
 The pill went live on 2026-12-29, the polished one (commit `d841720`) on 2026-12-30: branch `river` is merged into `main` of `~/.config`
-(not pushed; the worktree `~/Projects/config-river` still exists), and the shell and River were restarted.
+(pushed on 2026-12-30; the worktree `~/Projects/config-river` still exists), and the shell and River were restarted.
 
 ## Live since 2026-12-29
 - The user tried it with the real key and mic: "It works!" They asked for it to start at login.
-- `~/.config/systemd/user/river.service` (a copy of `river.service` here) is enabled. The Right Alt line is in `~/.config/hypr/conf/binds.lua`, not committed.
+- `~/.config/systemd/user/river.service` (a copy of `river.service` here) is enabled. The Right Alt line is in `~/.config/hypr/conf/binds.lua`.
 - It runs `target/release/river`: after a rebuild, `systemctl --user restart river`. Never `cargo clean` without rebuilding. Log: `journalctl --user -u river -o cat`.
 - Before lab tests nothing has to stop: the lab has its own compositor.
 - `river level` measures the real mic; nothing is kept or sent. A tap turns on hands-free, which is easy to do by accident while testing.
