@@ -4,7 +4,31 @@ System-wide push-to-talk dictation for this Hyprland laptop. The plan is `PLAN.m
 2026-12-30, 16:04**. The user saw the before/after video (`preview/pill-before-after.mp4`), liked it and asked for it to go live.
 The live binary is the current `src`. The one before (step 4) is `target/river.step4`.
 
-**Left, with the user:** a real sleep and wake while dictating hands-free. (The laptop has no mute key; the user finds the new pill really nice.)
+**Next, in this order. The user clears the conversation between the two (agreed 2026-12-30).**
+
+### Job 1: a README for GitHub
+- The user asked for a **Sonnet subagent** (Agent tool, `model: "sonnet"`) that writes a professional `README.md`, guided by the impeccable plugin (skill
+  `impeccable:impeccable`). Review what it writes, show the user, and push once they are happy.
+- Give it the facts: `PLAN.md` (how it works, the engines, accuracy, cost), this file, `src/main.rs` (the commands), `river.service`, `words.txt`. Every claim and
+  number has to come from there. The keys live in the keyring: `secret-tool store` with `service river engine assemblyai|deepgram`.
+- The pill is in the public `hypr-dotfiles` (`ags/widget/river`), and so is the Right Alt bind (`hypr/conf/binds.lua`). Without that shell River uses notifications.
+- For pictures: `preview/pill-before-after.mp4`, or play any state in the lab with `lab/pill.py`. GitHub doesn't play an mp4 from the repo inside a README; a GIF or
+  WebP works. Nothing from `bench/recordings`.
+- There is no licence. Ask the user before adding one. The repo is private.
+
+### Job 2: speed
+- **Now:** the text comes 0.40-0.45 s after the release (three real dictations, 2026-12-30). The plan's target is about 0.3 s.
+- **Where it goes:** 0.22 s is `TAIL` (`src/main.rs`: it keeps listening so the last word isn't cut), and about 0.2 s is AssemblyAI's answer after the audio ends.
+- **Ideas, none tried:** end the tail early when it is already quiet (`mic.rs` knows the loudness every 20 ms, but the fan is only about 11 dB below the voice, so
+  compare with the room's level, as `meter` in the shell's `riverModel.ts` does); ask for the final text before the tail is over and ask again if speech followed;
+  see where the 0.2 s goes (`river wav FILE` prints the time after the end).
+- **Must not get worse:** words wrong (3.5% / 2.8%, `bench/score.py`), above all the last word. Measure that first, with recordings cut at the moment of release.
+  The recordings are 20 plus 10 sentences and end with silence, so a release right on the last word has to be simulated.
+- Afterwards run `drive.py feed|apps|safety|edge` and `harden.py tap|mic|long`. The pill counts on `TAIL` too: `const TAIL` in `riverModel.ts`.
+- The user sees the numbers before it goes live.
+
+Dropped by the user on 2026-12-30: trying a real sleep and wake (too tedious; only a faked clock was tested), and the question about the first four tries that heard
+nothing (they don't remember). The laptop has no mute key.
 
 ## The bad build (live from 2026-12-29 22:48 to 2026-12-30 15:48)
 - The user ran the command given for going live 16 s before the turn splitting was taken out of `src`. That build ended the turn about every 20 s and lost words
@@ -21,10 +45,6 @@ The pill went live on 2026-12-29, the polished one (commit `d841720`) on 2026-12
 - It runs `target/release/river`: after a rebuild, `systemctl --user restart river`. Never `cargo clean` without rebuilding. Log: `journalctl --user -u river -o cat`.
 - Before lab tests nothing has to stop: the lab has its own compositor.
 - `river level` measures the real mic; nothing is kept or sent. A tap turns on hands-free, which is easy to do by accident while testing.
-
-## Waiting for the user
-- Four tries heard nothing before the first one worked (one was 22 s). Asked if they were speaking; no answer yet. If so, it is a bug.
-- The plan wants text within about 0.3 s of release. It is about 0.46 s; a shorter `TAIL` (`src/main.rs`) is the way down and risks cutting the last word.
 
 ## Agreed
 AssemblyAI is the default, Deepgram the automatic backup, ElevenLabs is dropped. Right Alt is the talk key: hold, or tap for hands-free.
@@ -112,7 +132,6 @@ To put a new `src` live: `cargo build --release && systemctl --user restart rive
 - With v2: `drive.py apps|safety|edge|feed`, `harden.py net|long|sleep|tap|ime|lock`. With the live build (v2 plus `words` in `stop`): `drive.py feed`,
   `harden.py mic|sleep`, `cargo test`.
 - The four failures of `harden.py mic` were the test's: `set-mute` does nothing to a virtual mic, and the stand-in engine heard words in silence.
-- With the user: a real sleep and wake while dictating hands-free, and the laptop's mute key.
 - **The tests once played the user's recordings out loud** (2026-12-29): the sink `river_test` wasn't loaded, so `pw-play` used the speakers and River
   heard the speakers or the room, and `safety` sent that to AssemblyAI. `drive.py` now refuses to start without the sink. Never remove that check.
 
