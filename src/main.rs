@@ -290,16 +290,16 @@ impl River {
         if !field.active || field.secret() || !d.in_place(&field) { return Ok(()); }
         let first = !std::mem::replace(&mut d.shown, true);
         let text = written(text);
-        let (before, _) = if first { self.show_first(&text)? } else { field.spaces() };
-        self.typing.live(&format!("{before}{text}"))
+        let at = if first { self.show_first(&text)? } else { field };
+        self.typing.live(&format!("{}{}", at.spaces().0, at.fit(&text)))
     }
 
     /// Shows live text for the first time. Apps report what is before the cursor only after that: until then
     /// Chrome, Electron and Zen still report how it was before the last commit.
-    fn show_first(&mut self, text: &str) -> Result<(&'static str, &'static str)> {
+    fn show_first(&mut self, text: &str) -> Result<typing::Field> {
         self.typing.live(text)?;
         std::thread::sleep(APP_REPLY);
-        Ok(self.typing.field()?.spaces())
+        self.typing.field()
     }
 
     fn done(&mut self, id: u64, text: &str, engine: &str) -> Result<()> {
@@ -320,11 +320,12 @@ impl River {
             Some("This is a password field")
         } else if field.active {
             let first = !std::mem::replace(&mut d.shown, false);
-            let (before, after) = if first { self.show_first(&text)? } else { field.spaces() };
+            let at = if first { self.show_first(&text)? } else { field.clone() };
+            let (before, after) = at.spaces();
             // a launcher can open while the checks above are made: what is typed then would go into it
             let now = self.typing.field()?;
             if (now.active && now.turn == field.turn) || self.all.front().unwrap().in_place(&now) {
-                self.typing.commit(&format!("{before}{text}{after}"))?;
+                self.typing.commit(&format!("{before}{}{after}", at.fit(&text)))?;
                 None
             } else {
                 Some("You switched windows")

@@ -45,6 +45,23 @@ impl Field {
             _ => ("", ""),
         }
     }
+
+    /// The engines begin every text with a capital. In the middle of a sentence these words don't get one.
+    /// Only words that are never a name; "A" can be a grade or a vitamin.
+    pub fn fit(&self, text: &str) -> String {
+        const SMALL: [&str; 40] = [
+            "The", "An", "And", "But", "Or", "So", "If", "Then", "Than", "That", "This", "These", "Those", "It", "Its", "Is", "Are", "Was", "Were", "To",
+            "Of", "On", "For", "From", "With", "By", "Because", "When", "While", "Which", "Where", "What", "How", "We", "You", "They", "There", "Not", "My", "Your",
+        ];
+        let before = self.before.as_deref().unwrap_or_default();
+        let line = before.trim_end_matches([' ', '\u{a0}']);
+        let word = text.split(|c: char| !c.is_alphanumeric()).next().unwrap_or_default();
+        if line.ends_with(|c: char| c.is_alphabetic() || ",;".contains(c)) && SMALL.contains(&word) {
+            text[..1].to_lowercase() + &text[1..]
+        } else {
+            text.to_string()
+        }
+    }
 }
 
 #[derive(Default)]
@@ -348,6 +365,15 @@ mod tests {
         assert_eq!(f(Some("Done.")), (" ", ""));
         assert_eq!(f(Some("Done. ")), ("", ""));
         assert_eq!(f(Some("see (")), ("", ""));
+    }
+
+    #[test]
+    fn no_capital_in_the_middle_of_a_sentence() {
+        let f = |b: Option<&str>, t: &str| Field { active: true, before: b.map(String::from), ..Default::default() }.fit(t);
+        for b in ["Open", "Open ", "If so, ", "Open\u{a0}"] { assert_eq!(f(Some(b), "The config file."), "the config file."); }
+        for b in ["", "Done.", "Done. ", "Really? ", "Heading\n", "Note: ", "- ", "see ("] { assert_eq!(f(Some(b), "The config file."), "The config file."); }
+        assert_eq!(f(None, "The config file."), "The config file.");
+        for t in ["Todoist is open.", "I think so.", "IT support", "A", "Theo", "É", "", "ΔG"] { assert_eq!(f(Some("Open "), t), t); }
     }
 
     #[test]

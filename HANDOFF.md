@@ -11,6 +11,16 @@ Open: chemistry in the user's own voice, and more of their terms, when they send
 - **`words.txt` is live the moment it is saved:** the running River reads it at every dictation. For tests set `RIVER_WORDS` (`hypr.rs`).
 - `B` below is `~/.claude/jobs/3118331b/tmp/chem`.
 
+### Capital "The" in the middle of a sentence (live since 2026-12-30, 21:11)
+- The user reported "a certain capital The" when dictating. The engines begin every text with a capital, also when a sentence is continued. `Field::fit` in `typing.rs` now
+  lowercases 40 common words after a letter, comma or semicolon on the same line. Names keep theirs, and "A" does too (a grade, a vitamin).
+- **Not covered:** apps that don't say what is before the cursor: kitty (so also Claude Code in it) and X11 apps.
+- **Open: is that the "The" they meant?** They haven't said if it was a word they spoke, or an extra one, or in which app. AssemblyAI does put a false "The" into live guesses
+  after a long pause ("The the was function"); in the final texts searched there was none.
+- Tested in the lab: `B/e2e/mid.py` (Electron, Chrome, Zen), `drive.py apps|safety|edge|feed`. The first run had three failures (password field refused; Esc took 549 ms in kitty;
+  no caret in Electron). `feed` and `safety` were run again on a quiet machine: all passed, with this build and with the one before. Don't draw figures or build while the lab runs.
+- The binary before this is `target/river.before-the`.
+
 ### The test of the whole binary (2026-12-30, evening)
 Tools, answers and the tested build: `B/e2e` (`bin/river` is the live build; `score.py DIR` scores).
 - **100 recordings in a row through `river wav`**, the 11 that went to Deepgram sent again: notations right 83 of 90, and 35 of 39 on the sentences `chem.rs` wasn't built with
