@@ -80,7 +80,9 @@ const TERMINALS: [&str; 6] = ["kitty", "foot", "alacritty", "com.mitchellh.ghost
 
 /// The user's own word list, plus project and branch when a terminal is focused.
 pub fn hints(w: &Window) -> Vec<String> {
-    let list = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/words.txt")).unwrap_or_default();
+    // read each time, so an edit counts at once. Tests use a list of their own: this one is live
+    let list = std::env::var("RIVER_WORDS").unwrap_or(concat!(env!("CARGO_MANIFEST_DIR"), "/words.txt").into());
+    let list = std::fs::read_to_string(list).unwrap_or_default();
     let mut words: Vec<String> = list.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty() && !l.starts_with('#')).collect();
     if TERMINALS.contains(&w.class.to_lowercase().as_str()) && let Some(dir) = terminal_dir(w.pid) {
         words.splice(0..0, project(&dir));

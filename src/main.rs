@@ -1,11 +1,12 @@
 //! River: hold Right Alt, speak, and the words are typed where the cursor is.
 //!
 //!   river            the service
-//!   river wav FILE [SPEED]   sends a 16 kHz mono recording through the engines, to test them (speed 1 is speaking speed)
+//!   river wav FILE... [SPEED]   sends 16 kHz mono recordings through the engines, to test them (speed 1 is speaking speed)
 //!   river tail FILE MS...    how long it would listen after a release at each of these times in a recording; nothing is sent
 //!   river type TEXT  presses the keys for TEXT in the focused window, the way X11 apps get it
 //!   river level      measures the microphone for 5 seconds; nothing is kept or sent
 //!   river cleanup    gives Esc back, in case the service was killed while dictating
+mod chem;
 mod clock;
 mod engine;
 mod hypr;
@@ -126,10 +127,22 @@ fn one_line(text: &str) -> String {
     text.split(|c: char| c.is_whitespace() || c.is_control()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ")
 }
 
+/// What is typed: one line, with formulas in their own notation.
+fn written(text: &str) -> String {
+    maths::write(&chem::write(&one_line(text)))
+}
+
 /// AssemblyAI's first guesses can be in another script ("дальше."). Its final text was fine each time.
 /// Such live text must not be shown: a Hindi vowel sign joined the letter before it and stayed in the field.
+/// A Greek letter by itself is a symbol (ΔH, α-D-glucose), two in a row are a word.
 fn latin(text: &str) -> bool {
-    text.chars().all(|c| c < '\u{250}' || ('\u{2000}'..'\u{2c00}').contains(&c))
+    let greek = |c: char| ('\u{370}'..'\u{400}').contains(&c);
+    let mut before = ' ';
+    text.chars().all(|c| {
+        let ok = c < '\u{250}' || ('\u{2000}'..'\u{2c00}').contains(&c) || greek(c) && !greek(before);
+        before = c;
+        ok
+    })
 }
 
 /// What a failure means for the user. The log has the engine's own words.
@@ -276,7 +289,7 @@ impl River {
         let Some(d) = self.all.front_mut().filter(|d| d.id == id) else { return Ok(()) };
         if !field.active || field.secret() || !d.in_place(&field) { return Ok(()); }
         let first = !std::mem::replace(&mut d.shown, true);
-        let text = maths::write(&one_line(text));
+        let text = written(text);
         let (before, _) = if first { self.show_first(&text)? } else { field.spaces() };
         self.typing.live(&format!("{before}{text}"))
     }
@@ -291,7 +304,7 @@ impl River {
 
     fn done(&mut self, id: u64, text: &str, engine: &str) -> Result<()> {
         if self.all.front().is_none_or(|d| d.id != id) { return Ok(()); }
-        let text = maths::write(&one_line(text));
+        let text = written(text);
         if text.is_empty() {
             eprintln!("{engine} heard nothing");
             if !self.all.front().unwrap().told { self.note(json!({"t": "note", "icon": "mic", "text": "No words heard", "alert": false, "empty": true}), "No words heard"); }
@@ -308,8 +321,14 @@ impl River {
         } else if field.active {
             let first = !std::mem::replace(&mut d.shown, false);
             let (before, after) = if first { self.show_first(&text)? } else { field.spaces() };
-            self.typing.commit(&format!("{before}{text}{after}"))?;
-            None
+            // a launcher can open while the checks above are made: what is typed then would go into it
+            let now = self.typing.field()?;
+            if (now.active && now.turn == field.turn) || self.all.front().unwrap().in_place(&now) {
+                self.typing.commit(&format!("{before}{text}{after}"))?;
+                None
+            } else {
+                Some("You switched windows")
+            }
         } else if d.window.xwayland {
             // X11 apps can't use an input method. Elsewhere "no field" means letters would act as shortcuts.
             (!self.typing.press_keys(&format!("{text} "))?).then_some("This can't be typed here")
@@ -429,7 +448,7 @@ fn serve() -> Result<()> {
                     eprintln!("failed: {why}");
                     let what = failure(&why);
                     if !text.is_empty() {
-                        r.to_clipboard("wifi_off", what, "First part", true, &maths::write(&one_line(&text)));
+                        r.to_clipboard("wifi_off", what, "First part", true, &written(&text));
                     } else if !r.all.front().is_some_and(|d| d.told) {
                         r.say("wifi_off", &format!("{what}. Nothing was typed"), true);
                     }
@@ -462,29 +481,31 @@ fn tail(path: &str, releases: &[&str]) -> Result<()> {
     Ok(())
 }
 
-/// Reads a recording and prints what the service would type.
-fn wav(path: &str, speed: f64) -> Result<()> {
-    let pcm = samples(path)?;
+/// Dictates recordings, one after the other, and prints what the service would type.
+fn wav(paths: &[&str], speed: f64) -> Result<()> {
     let (tx, rx) = mpsc::channel();
     let (out, events) = mpsc::channel();
     let t = std::thread::spawn(move || Engine::new(rx, Arc::new(AtomicU64::new(0)), move |o| { let _ = out.send((o, Instant::now())); }).run());
-    tx.send(Cmd::Start { id: 1, hints: hypr::hints(&Default::default()) })?;
-    let t0 = Instant::now();
-    for (i, c) in pcm.chunks(640).enumerate() {
-        std::thread::sleep((t0 + Duration::from_secs_f64(0.02 * (i as f64 + 1.0) / speed)).saturating_duration_since(Instant::now()));
-        tx.send(Cmd::Audio(c.to_vec()))?;
-    }
-    tx.send(Cmd::Finish)?;
-    let end = Instant::now();
-    loop {
-        match events.recv()? {
-            (Out::Live { text, .. }, at) => eprintln!("{:6} ms  {text}", (at - t0).as_millis()),
-            (Out::Using { backup, why, .. }, _) => eprintln!("{} does it: {why:?}", if backup { "Deepgram" } else { "AssemblyAI" }),
-            (Out::Trouble { why, .. }, _) => eprintln!("still trying: {why}"),
-            (Out::Failed { why, .. }, _) => anyhow::bail!("{why}"),
-            (Out::Done { text, engine, .. }, at) => {
-                println!("{engine}\t{}\t{text}", at.saturating_duration_since(end).as_millis());
-                break;
+    for (n, path) in paths.iter().enumerate() {
+        let pcm = samples(path)?;
+        tx.send(Cmd::Start { id: n as u64 + 1, hints: hypr::hints(&Default::default()) })?;
+        let t0 = Instant::now();
+        for (i, c) in pcm.chunks(640).enumerate() {
+            std::thread::sleep((t0 + Duration::from_secs_f64(0.02 * (i as f64 + 1.0) / speed)).saturating_duration_since(Instant::now()));
+            tx.send(Cmd::Audio(c.to_vec()))?;
+        }
+        tx.send(Cmd::Finish)?;
+        let end = Instant::now();
+        loop {
+            match events.recv()? {
+                (Out::Live { text, .. }, at) => eprintln!("{:6} ms  {}", (at - t0).as_millis(), written(&text)),
+                (Out::Using { backup, why, .. }, _) => eprintln!("{} does it: {why:?}", if backup { "Deepgram" } else { "AssemblyAI" }),
+                (Out::Trouble { why, .. }, _) => eprintln!("still trying: {why}"),
+                (Out::Failed { why, .. }, _) => anyhow::bail!("{why}"),
+                (Out::Done { text, engine, .. }, at) => {
+                    println!("{engine}\t{}\t{}", at.saturating_duration_since(end).as_millis(), written(&text));
+                    break;
+                }
             }
         }
     }
@@ -518,8 +539,8 @@ fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         [] => serve(),
-        ["wav", path] => wav(path, 1.0),
-        ["wav", path, speed] => wav(path, speed.parse()?),
+        ["wav", ref files @ .., speed] if !files.is_empty() && let Ok(speed) = speed.parse() => wav(files, speed),
+        ["wav", ref files @ ..] if !files.is_empty() => wav(files, 1.0),
         ["tail", path, ref releases @ ..] => tail(path, releases),
         ["type", text] => { let mut t = Typing::connect()?.ok_or_else(|| anyhow::anyhow!("another input method is running, maybe River itself"))?;
             anyhow::ensure!(t.press_keys(text)?, "a character has no key");
@@ -527,7 +548,7 @@ fn main() -> Result<()> {
         }
         ["level"] => level(5),
         ["cleanup"] => Ok(hypr::grab_esc(false)),
-        _ => anyhow::bail!("usage: river | river wav FILE [SPEED] | river tail FILE MS... | river type TEXT | river level | river cleanup"),
+        _ => anyhow::bail!("usage: river | river wav FILE... [SPEED] | river tail FILE MS... | river type TEXT | river level | river cleanup"),
     }
 }
 
@@ -536,7 +557,8 @@ mod tests {
     #[test]
     fn only_latin_live_text() {
         assert!(super::latin("Naïve café, it’s “90%” — €5 → ok…"));
-        assert!(!super::latin("дальше.") && !super::latin("ों ट time."));
+        assert!(super::latin("ΔG° = ΔH − TΔS, α-D-glucose, 5 μm, H₂O ⇌ H⁺ + OH⁻"));
+        assert!(!super::latin("Και μετά") && !super::latin("дальше.") && !super::latin("ों ट time."));
     }
 
     #[test]

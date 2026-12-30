@@ -2,10 +2,61 @@
 
 System-wide push-to-talk dictation for this Hyprland laptop. The plan is `PLAN.md`. Steps 1 to 5 and the polished pill are **live since
 2026-12-30, 16:04**. The user saw the before/after video (`preview/pill-before-after.mp4`), liked it and asked for it to go live.
-The live binary is the current `src`. The one before job 2 is `target/river.before-speed`, step 4 is `target/river.step4`.
+The live binary is `src` as committed. The one before job 2 is `target/river.before-speed`, step 4 is `target/river.step4`.
 
 Job 2 (speed) went live that day at 17:20.
-The README has the new times. **Nothing is planned next**; open: the reused connection (job 2), more of the user's terms.
+**Chemistry, job 3 and two safety fixes went live on 2026-12-30 at 19:33**, after the user saw the numbers and said yes. The binary before that is `target/river.before-chemistry`
+(its word list: `git show 6aadcbc:words.txt`).
+Open: chemistry in the user's own voice, and more of their terms, when they send some.
+- **`words.txt` is live the moment it is saved:** the running River reads it at every dictation. For tests set `RIVER_WORDS` (`hypr.rs`).
+- `B` below is `~/.claude/jobs/3118331b/tmp/chem`.
+
+### The test of the whole binary (2026-12-30, evening)
+Tools, answers and the tested build: `B/e2e` (`bin/river` is the live build; `score.py DIR` scores).
+- **100 recordings in a row through `river wav`**, the 11 that went to Deepgram sent again: notations right 83 of 90, and 35 of 39 on the sentences `chem.rs` wasn't built with
+  (one synthetic voice for each). The user's 30: 19 of 526 words wrong (3.6%), with no ending lost. Answer: median 271 ms, p90 385.
+- **Found: AssemblyAI can go deaf on a kept connection.** Once: no guess and an empty answer to a clear sentence, and the next one lost its start. Sent again, all three were right.
+  It came right after the connection's first dictation, before `FRESH` had sent anything, so job 3 isn't the cause and the builds before have it too. No empty answer in about 1100 earlier ones.
+  **Fix (`engine.rs`, `empty`):** an empty answer to sound that isn't digital silence closes the connection and goes to Deepgram. Checked with a deaf stand-in. It takes about 4-5 s for 4-5 s
+  of speech; when really nothing was said, "No words heard" comes after about 1.9 s. With Deepgram out of reach it is believed at once.
+- **Found: text could go into a launcher that opens in the few ms between River's check and the typing** (also in the builds before). `drive.py edge` caught it once. **Fix (`done` in `main.rs`):** the field is
+  asked for once more right before typing. With that gap held open for 80 ms: 4 of 6 went into the launcher without the fix, 0 of 6 with it.
+- `edge` opened its launcher just as the text came (it takes 2 s to start). It now waits until the launcher is there.
+- **All suites passed with this build**, except one check once: `feed`, "password field: a note only". River began to listen, then stopped with the right note; nothing was typed.
+  Not seen again in 12 tries each with this and the live build (`pw.py`). `feed` needs a lab of its own: after other suites a window can be left and it stops ("too narrow").
+- The user dictating uses up the same 5 connections a minute, and a test can push them to Deepgram: `quiet.sh` waits for a pause.
+
+### Chemistry (`src/chem.rs`, live since 2026-12-30, 19:33)
+- **The fault behind it:** AssemblyAI knows formulas, but its final text drops a plus between two of them: "Zn plus CuSO4" -> "Zn CuSO4", "H2 plus O2" -> "H2O2".
+  No setting helps (`prompt`, hints, `mode`). The live guesses have it, so `restore` puts it back from the last three with a plus. A lost arrow is found by balancing atoms.
+- `write` then makes H₂SO₄ + 2NaOH → Na₂SO₄ + 2H₂O, SO₄²⁻, [Co(NH₃)₆]³⁺, ΔG = ΔH - TΔS, sp³, 3d⁵ 4s¹, 1.8 × 10⁻¹⁰, 25°C, α-D-glucose. Unicode was my choice, not asked.
+- **Two faults that the builds before also have:** live text froze at the first Greek letter (`latin` in `main.rs`), and X11 apps refused a text with any symbol
+  (`plain` in `typing.rs` now writes "H2O -> H+").
+- **Numbers** (synthetic voices with the fan's noise, notations right): 85 of 90 on the sentences it was built with, 71 of 78 on 24 new ones. Not tested with the user's voice.
+  The first set with the live hints, before some later fixes to the code: 73 of 90. 3381 ordinary texts: none changed.
+- **34 chemistry names as hints** (`words.new.txt`): they fixed Reimer-Tiemann, 2-methylpropan-2-ol, ozonolysis and others. The user's 30 recordings, words wrong: 25 of 1052 with
+  them, 21 of 526 without, in the runs side by side and just before. No worse, within the noise.
+- **Still wrong:** a spoken "arrow" or "double arrow" is often misheard ("gives" works), Zn, Pb and NaOH in some accents. Deepgram's chemistry was not looked at.
+- Tools in `B`: `pool.py` (send recordings, keep the guesses), `rw.py chem|held FILE` (score), `ord.py` (ordinary texts), `cw.rs` (the module alone: `rustc --edition 2024 -O -o cw cw.rs`).
+
+### Job 3: lost endings when dictating many times in a row (fix live, not proven)
+- **What happens:** on a kept connection the final is sometimes the last live guess, word for word, without the end.
+- **The old test misleads:** low-01 failed nearly always when it came right after itself. After another recording it was mostly fine. So don't repeat a recording in a test.
+  It isn't only short ones: now-14 and now-15 together (15 s) lost 8 of 36 words once in the present way.
+- **Didn't help:** new settings between turns or at the end, 400 ms of silence, `Terminate`, a natural pause, two `ForceEndpoint`, no partial turns. Sending the audio again: 6.4 s for 8.8 s
+  of speech, and it can fail again.
+- **The fix in `engine.rs` (`FRESH`):** on a kept connection, `UpdateConfiguration` plus 200 ms of digital silence just before `ForceEndpoint`. low-01 after itself: 14 of 14 right with 40 or 100 ms.
+  now-14 lost its end in 2 of 8 turns with 40 ms and 1 of 9 with 100 ms, so less silence is not safe. 200 ms: 5 of 5, 320 ms: 5 of 5, but the present way also got 5 of 5 there.
+  It costs about 20 ms (median 239 against 216 in that run). The engine sends the same hints again; most tests toggled one hint. Check that this is enough.
+- **The realistic measurement** (`real.py`: pairs of the user's recordings, never repeated, 4 connections each way): 44 later turns each, 12-20 s long.
+  The fault came 0 times in either. Words wrong 2.0% now, 1.4% with the fix; median answer 250 and 268 ms, p90 296 and 329. So it is rare with varied speech, the fix does no harm
+  to the words, costs about 18 ms, and whether it helps there isn't shown. The user was told, and it went live.
+- **A sure sign of the fault:** the final equals the last guess on a later turn. In 497 older later turns that was so 4 times, 1 or 2 of them real faults.
+- **Limits:** `gate.py` in `B` allows 3 new connections in 62 s, because the user dictates meanwhile.
+
+### Lab, with an earlier build (stand-in engine; since repeated, see above)
+`harden.py tap|sleep|lock|ime|mic|long`: all ok, with a build from just before `[H⁺]`, `CH₃-CH₂-OH` and `(aq)` were added to `chem.rs`. `cargo test`: 21 of 21 with
+the last code. The silent sink was unloaded afterwards: load it again before any lab test.
 
 ### The user's terms and maths (live since 2026-12-30, evening)
 - `words.txt` had only starter words; 12 of the user's terms were added. Synthetic voices with the fan's noise: 30 -> 36 of 36 terms right. The 30 recordings: the same

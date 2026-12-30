@@ -265,7 +265,7 @@ impl Typing {
     /// Presses the keys for `text`, for X11 apps. It uses the layout the user already has: with one of its own, X11
     /// apps can read the keys by the old layout, and then any key can come out. False if a character has no key.
     pub fn press_keys(&mut self, text: &str) -> Result<bool> {
-        let text = text.replace(['‘', '’'], "'").replace(['“', '”'], "\"").replace(['–', '—'], "-").replace('…', "...");
+        let text = plain(text);
         let Some(codes) = text.chars().map(us_key).collect::<Option<Vec<_>>>() else { return Ok(false) };
         let Some((format, fd, size)) = &self.s.layout else { return Ok(false) };
         let kb = self.keyboards.create_virtual_keyboard(&self.seat, &self.q.handle(), ());
@@ -289,6 +289,19 @@ impl Typing {
 }
 
 const SHIFT: u32 = 42;
+
+/// The way to write a sign with ordinary keys: "H₂O → H⁺" is "H2O -> H+". Others stay as they are.
+fn plain(text: &str) -> String {
+    const SMALL: [(&str, &str); 2] = [("₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎", "0123456789+-=()"), ("⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾", "0123456789+-=()")];
+    const SIGNS: [(&str, &str); 25] = [
+        ("‘", "'"), ("’", "'"), ("“", "\""), ("”", "\""), ("–", "-"), ("—", "-"), ("−", "-"), ("…", "..."), ("→", "->"), ("⇌", "<=>"), ("×", "x"), ("·", "."),
+        ("°", " deg "), ("Δ", "delta "), ("α", "alpha"), ("β", "beta"), ("γ", "gamma"), ("δ", "delta"), ("λ", "lambda"), ("Λ", "Lambda"), ("μ", "u"), ("µ", "u"), ("π", "pi"), ("σ", "sigma"), ("ⁿ", "n"),
+    ];
+    text.chars().map(|c| {
+        let small = SMALL.iter().find_map(|(from, to)| from.chars().zip(to.chars()).find(|p| p.0 == c)).map(|p| p.1.to_string());
+        small.or_else(|| SIGNS.iter().find(|p| p.0.starts_with(c)).map(|p| p.1.to_string())).unwrap_or(c.to_string())
+    }).collect()
+}
 
 /// Key code and Shift for a character on the US layout. Only printable ones: no Enter, no Tab.
 fn us_key(c: char) -> Option<(u32, bool)> {
@@ -342,6 +355,12 @@ mod tests {
         assert!((' '..='~').all(|c| us_key(c).is_some()));
         assert!(['\n', '\r', '\t', '\x08', '\x1b', 'é'].iter().all(|c| us_key(*c).is_none()));
         assert_eq!([us_key('a'), us_key('Z'), us_key('?'), us_key('0')], [Some((30, false)), Some((44, true)), Some((53, true)), Some((11, false))]);
+    }
+
+    #[test]
+    fn signs_have_ordinary_keys() {
+        assert_eq!(plain("SO₄²⁻ + 2H⁺ ⇌ x → “it’s…” é"), "SO42- + 2H+ <=> x -> \"it's...\" é");
+        assert!(plain("ΔG° = −nFE°, 1.8 × 10⁻¹⁰, α-D-glucose").chars().all(|c| us_key(c).is_some()));
     }
 
     #[test]

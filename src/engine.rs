@@ -1,7 +1,7 @@
 //! Turns audio into text: AssemblyAI first, Deepgram when that fails. One thread takes the dictations in order.
 //! It keeps all audio of the current dictation, so either engine can start again from the last finished sentence.
 //! When the network is gone it keeps listening and trying for a while.
-use crate::clock;
+use crate::{chem, clock};
 use serde_json::{Value, json};
 use std::collections::VecDeque;
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
@@ -13,6 +13,7 @@ use tungstenite::client::IntoClientRequest;
 use tungstenite::{Message, WebSocket, stream::MaybeTlsStream};
 
 const BYTES_PER_MS: usize = 32; // 16 kHz, 16 bit, mono
+const FRESH: usize = 200 * BYTES_PER_MS; // see where it is used
 const STREAMS_A_MINUTE: usize = 5; // AssemblyAI free plan
 const MODEL: &str = "assemblyai-stt-3-7-realtime";
 /// When nothing sent was confirmed for this long, River tries if the server can be reached another way. If a new connection
@@ -104,6 +105,10 @@ struct Job {
     text_end: usize,
     /// what was heard after that, not final yet
     partial: String,
+    /// the last guesses with a plus in them: the final text can lack it, see `chem::restore`
+    plus: Vec<String>,
+    /// AssemblyAI answered, but without a word
+    empty: bool,
     /// since when no engine could be reached
     down: Option<Instant>,
     /// the user was told that Deepgram does it
@@ -305,7 +310,7 @@ impl<F: Fn(Out)> Engine<F> {
             };
             match cmd {
                 Ok(Cmd::Start { id, hints }) => self.dictate(Job {
-                    id, hints, pcm: vec![], finished: None, text: String::new(), text_end: 0, partial: String::new(), down: None, backup: false, why: None,
+                    id, hints, pcm: vec![], finished: None, text: String::new(), text_end: 0, partial: String::new(), plus: vec![], empty: false, down: None, backup: false, why: None,
                 }),
                 Ok(_) => {} // left over from a cancelled dictation
                 Err(e) => {
@@ -370,6 +375,11 @@ impl<F: Fn(Out)> Engine<F> {
                     last = Some((why, f.net));
                 }
             }
+        }
+        // no second opinion to be had
+        if job.empty && job.text.is_empty() && job.partial.is_empty() {
+            (self.out)(Out::Done { id: job.id, text: String::new(), engine: Kind::Assembly.name() });
+            return None;
         }
         last
     }
@@ -461,6 +471,13 @@ impl<F: Fn(Out)> Engine<F> {
             if job.finished.is_some() && at == job.pcm.len() && asked.is_none() {
                 // not Deepgram's Finalize: when it is behind, that answers for the first bit and leaves out the rest
                 let end = if kind == Kind::Assembly { "ForceEndpoint" } else { "CloseStream" };
+                // on a kept connection AssemblyAI sometimes answers with its last live guess, without the end.
+                // It doesn't after new settings and a little digital silence; either alone doesn't help
+                if kind == Kind::Assembly && before > 0 {
+                    s.send(Message::text(json!({"type": "UpdateConfiguration", "keyterms_prompt": s.hints}).to_string()))?;
+                    s.sent += FRESH;
+                    s.send(Message::binary(vec![0; FRESH]))?;
+                }
                 s.send(Message::text(json!({"type": end}).to_string()))?;
                 // proves that silence means "nothing heard" and not a dead connection
                 s.send(Message::Ping(Default::default()))?;
@@ -496,16 +513,26 @@ impl<F: Fn(Out)> Engine<F> {
                     job.down = None;
                     let changed = !text.is_empty() && text != job.partial;
                     if is_final {
-                        job.text = join(&job.text, text);
+                        job.text = join(&job.text, &chem::restore(text, &std::mem::take(&mut job.plus)));
                         job.text_end = end.clamp(job.text_end, job.pcm.len());
                         job.partial.clear();
                     } else {
                         job.partial = text.to_string();
+                        if changed && (text.contains('+') || text.to_lowercase().contains("plus")) {
+                            if job.plus.len() == 3 { job.plus.remove(0); }
+                            job.plus.push(text.to_string());
+                        }
                     }
                     if changed && !last { (self.out)(Out::Live { id: job.id, text: join(&job.text, &job.partial) }); }
                 }
             }
             if last {
+                // a kept connection once went deaf: no guess, an empty answer, and the next dictation lost its start
+                if kind == Kind::Assembly && job.text.is_empty() && job.pcm.iter().any(|b| *b != 0) {
+                    (job.empty, job.text_end) = (true, 0);
+                    self.park(s, false);
+                    return fail("heard nothing", 0);
+                }
                 self.park(s, true);
                 return Ok(true);
             }

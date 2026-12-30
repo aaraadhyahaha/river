@@ -71,6 +71,19 @@ Edit `words.txt` to hold the names and terms you say often, one per line. The fi
 
 River writes spoken calculus as notation: "d of x y is equal to x d y plus y d x" becomes `d(xy) = xdy + ydx`, and "d y by d x" becomes `dy/dx`.
 
+It does the same for chemistry:
+
+| You say | River types |
+|---|---|
+| H two S O four plus two N a O H gives N a two S O four plus two H two O | H₂SO₄ + 2NaOH → Na₂SO₄ + 2H₂O |
+| N two plus three H two double arrow two N H three | N₂ + 3H₂ ⇌ 2NH₃ |
+| C r two O seven two minus, F e three plus | Cr₂O₇²⁻, Fe³⁺ |
+| delta G naught equals minus n F E naught cell | ΔG° = -nFE°cell |
+| one point eight into ten to the power minus ten | 1.8 × 10⁻¹⁰ |
+| s p three hybridised, three d five four s one | sp³ hybridized, 3d⁵ 4s¹ |
+
+Say "gives" rather than "arrow": the engine hears it better. X11 apps get plain keys instead, such as `H2O -> H+`. Names that only look like formulas, such as S3, F5 or an h2 heading, stay as they are unless there is other chemistry around them.
+
 ### 2. Store your keys
 
 Each command asks for the key and saves it in your keyring.

@@ -142,8 +142,9 @@ def edge():
     b = new_window(["google-chrome-stable", f"--user-data-dir={d}", "--no-first-run", "--no-default-browser-check", "--password-store=basic", f"--app=file://{plain}"], "PLAIN")
     time.sleep(.8); focus(b); subprocess.run(["wl-copy", "old"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); speak(); t = next(c["title"] for c in clients() if c["address"] == b)
     check("no text field: clipboard, no keys sent", "LEAK" not in t and "latency" in clip().lower() and notes().endswith("No text field here. Text copied\n"), t, repr(clip()), notes().splitlines()[-1:])
-    focus(a); before = text(); n = count(); lay = tmp + "/layer"; open(lay, "w").close(); subprocess.run(["wl-copy", "old"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); key = keys("-P", "Alt_R", "-s", 3000, "-p", "Alt_R"); play(SHORT); time.sleep(1.2); start(["python3", HERE + "/layer.py", lay]); key.wait(); settled(n); time.sleep(.4)
-    check("launcher opened midway: nothing typed into it", open(lay).read() == "" and "latency" in clip().lower(), repr(open(lay).read()), repr(clip()), json.loads(hy("activewindow", "-j")).get("title", "")[:8])
+    focus(a); before = text(); n = count(); lay = tmp + "/layer"; open(lay, "w").close(); subprocess.run(["wl-copy", "old"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); keys("-P", "Alt_R").wait(); play(SHORT).wait()
+    start(["python3", HERE + "/layer.py", lay]); up = wait(lambda: "river.lab.layer" in hy("layers") or "gtk4-layer-shell" in hy("layers"), 10); time.sleep(.3); keys("-p", "Alt_R").wait(); settled(n)  # it takes 2 s to start; time.sleep(.4)
+    check("launcher opened midway: nothing typed into it", up and open(lay).read() == "" and "latency" in clip().lower(), repr(open(lay).read()), repr(clip()), json.loads(hy("activewindow", "-j")).get("title", "")[:8])
 
 def feed():
     sh = shell(); r = river(); wins = {n: app(n) for n in ["kitty", "chrome", "electron"]}; a, text = wins["electron"]; focus(a); keys().wait(); told = notes()

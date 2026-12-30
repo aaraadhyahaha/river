@@ -25,3 +25,38 @@ Sonnet
 Haiku
 Sonnet 5.6
 Opus 5.6
+# chemistry: names the engine otherwise gets wrong. Formulas are written by src/chem.rs
+IUPAC
+EDTA
+Sandmeyer
+Hell-Volhard-Zelinsky
+Cannizzaro
+Clemmensen
+Wolff-Kishner
+Rosenmund
+Etard
+Reimer-Tiemann
+Hoffmann bromamide
+Gabriel phthalimide
+Tollens' reagent
+Fehling's solution
+aldol
+SN1
+SN2
+NaOH
+AgCl
+Zn
+Pb
+ΔG
+lanthanoid
+actinoid
+ozonolysis
+ethylenediamine
+propan-2-ol
+but-2-ene
+anomers
+Friedel-Crafts
+Finkelstein
+Swarts
+Gattermann
+Hinsberg
