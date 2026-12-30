@@ -107,8 +107,7 @@ nothing (they don't remember). The laptop has no mute key.
 - The user ran the command given for going live 16 s before the turn splitting was taken out of `src`. That build ended the turn about every 20 s and lost words
   there: 5.1% wrong in 3.5 min instead of 1.5%, 9.8% with a 9 s outage. The build is deleted.
 - Only run `cargo build --release` here to go live: the service runs `target/release/river`. For tests use another `CARGO_TARGET_DIR`.
-- `python3 ~/.claude/jobs/3118331b/tmp/s5/splits.py` shows which builds split (half a minute, nothing is sent or played). More than one time in the list: it splits.
-  The older builds it compares with are deleted: take them out of its list first.
+- `python3 ~/.claude/jobs/3118331b/tmp/s5/splits.py` [BUILD]... shows if a build splits, by default the live one (half a minute, nothing is sent or played). More than one time in the list: it splits.
 
 The pill went live on 2026-12-29, the polished one (commit `d841720`) on 2026-12-30: branch `river` is merged into `main` of `~/.config`
 (pushed on 2026-12-30; the worktree `~/Projects/config-river` still exists), and the shell and River were restarted.
