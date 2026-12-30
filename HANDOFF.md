@@ -5,7 +5,7 @@ System-wide push-to-talk dictation for this Hyprland laptop. The plan is `PLAN.m
 The live binary is the current `src`. The one before job 2 is `target/river.before-speed`, step 4 is `target/river.step4`.
 
 Job 2 (speed) went live that day at 17:20.
-**Next: the new times from the log, for the README** (end of job 2 below).
+The README has the new times. **Nothing is planned next**; open: the reused connection (job 2), more of the user's terms.
 
 ### The user's terms and maths (live since 2026-12-30, evening)
 - `words.txt` had only starter words; 12 of the user's terms were added. Synthetic voices with the fan's noise: 30 -> 36 of 36 terms right. The 30 recordings: the same
@@ -18,7 +18,7 @@ Job 2 (speed) went live that day at 17:20.
 ### Job 1: the README (done, pushed 2026-12-30 as `1b61f42`)
 - The user disliked the first version (plain text with two screen recordings). They wanted drawn SVGs for most of the information, guided by impeccable.
 - Seven figures in `docs/`, each dark and light, drawn by `docs/draw/figures.py` (its top says how to run it and which fonts it needs). The numbers in them are
-  written by hand: after job 2, change `timing` there, its alt text and the README together.
+  written by hand: change them there, in the alt text and in the README together.
 - Labels are small on a phone. There is still no licence: ask the user before adding one.
 - **Found on the way, in the code, not tested or fixed (X11 apps only):** River can't recognise a password field there and types into it; with no text field in
   focus the keys can act as shortcuts; `us_key` in `typing.rs` assumes a US layout. The README says so; `PLAN.md` doesn't.
@@ -37,7 +37,8 @@ Job 2 (speed) went live that day at 17:20.
   later turns with the others (now-14). Never in 34 first turns on a new connection. `vad_threshold` doesn't help.
 - Tests: `cargo test`, `drive.py feed|safety|apps|edge`, `harden.py tap|mic|sleep|long|ime|lock` passed. `harden.py net` was not run (`engine.rs` is unchanged).
 - AssemblyAI also limits connections at the same time: the 12th was refused.
-- **To do:** it hasn't been tried with the real key and mic yet. After some dictations, take the new times from the log, then change `timing` in `docs/draw/figures.py`, its alt text and the README together, and `PLAN.md` line 26.
+- **Real use** (9 dictations, 2026-12-30): median 232 ms after the release; 168-261 ms eight times, 382 ms once with the whole tail. The user: "it's perfect".
+  The README's timing figure, its text and `PLAN.md` have these numbers. The accuracy figures are still those of 12-29.
 
 Dropped by the user on 2026-12-30: trying a real sleep and wake (too tedious; only a faked clock was tested), and the question about the first four tries that heard
 nothing (they don't remember). The laptop has no mute key.

@@ -219,22 +219,33 @@ def pill(T):
 
 # ---------------------------------------------------------------- release to text
 def timing(T):
-    X = lambda s: 40 + s * 1866; y = 96; out = []
-    out.append(f'<path d="{speech(-10, X(0), y, 15, 3, seed=3)}" fill="{T["soft"]}" opacity=".55"/>')
-    pts = [(X(0) + (X(.22) - X(0)) * i / 40, y) for i in range(41)]
-    out.append(f'<path d="{band(pts, lambda i: 1.5 + 13 * voice(i / 40, [(-.12, .3, .9), (.22, .5, .5)]))}" fill="{T["main"]}"/>')
-    out.append(f'<path d="M{X(.22)} {y}L{X(.40)} {y}" stroke="{T["backup"]}" stroke-width="3" stroke-dasharray="3 8" stroke-linecap="round"/>')
-    out.append(f'<rect x="{X(.40)}" y="{y-17}" width="{n(X(.45)-X(.40))}" height="34" rx="6" fill="{T["ink"]}"/>')
-    out.append(line(X(0), 44, X(0), 150, T["ink"], 2))
-    out.append(text(X(0) + 10, 52, "You let go", 25, "waterbold", T["ink"]))
-    out.append(text(X(.45) , 52, "The text is there", 25, "waterbold", T["ink"], "end"))
+    """Nine real dictations (2026-12-30), from the service's log: 0.17 to 0.26 s eight times, 0.38 s once, with the whole tail."""
+    X = lambda s: 250 + s * 1400; a, b = 98, 194; out = []; F = {"lnum": True}
+    def answer(x1, x2, y):
+        out.append(f'<path d="M{n(X(x1) + 5)} {y}L{n(X(x2) - 5)} {y}" stroke="{T["backup"]}" stroke-width="3" stroke-dasharray="3 8" stroke-linecap="round"/>')
+        out.append(text((X(x1) + X(x2)) / 2, y + 34, "AssemblyAI answers", 19, "sans", T["ink"], "middle"))
+    # a pause before the key goes up: the word is over, nothing to wait for
+    out.append(f'<path d="{speech(0, 168, a, 15, 3, seed=3)}" fill="{T["soft"]}" opacity=".55"/>')
+    out.append(line(170, a, X(0), a, T["soft"], 3, 'opacity=".55"'))
+    out.append(text(0, a + 34, "You pause first", 19, "sans", T["ink"]))
+    answer(0, .17, a)
+    out.append(f'<rect x="{n(X(.17))}" y="{a-17}" width="{n(X(.26)-X(.17))}" height="34" rx="6" fill="{T["ink"]}"/>')
+    out += [text(X(.26) + 14, a - 1, "0.17 to 0.26 s", 21, "bold", T["ink"], features=F), text(X(.26) + 14, a + 20, "8 of 9 real dictations", 18, "sans", T["soft"], features=F)]
+    # still speaking
+    out.append(f'<path d="{speech(0, X(0), b, 15, 3, seed=8)}" fill="{T["soft"]}" opacity=".55"/>')
+    pts = [(X(0) + (X(.22) - X(0)) * i / 60, b) for i in range(61)]
+    out.append(f'<path d="{band(pts, lambda i: 1.5 + 13 * voice(i / 60, [(-.12, .3, .9), (.22, .5, .5)]))}" fill="{T["main"]}"/>')
+    out.append(text(0, b + 34, "You’re still on the last word", 19, "sans", T["ink"]))
+    out.append(text(X(.11), b + 34, "River listens on, up to 0.22 s", 19, "sans", T["ink"], "middle", features=F))
+    answer(.22, .38, b)
+    out.append(f'<rect x="{n(X(.38) - 4)}" y="{b-17}" width="8" height="34" rx="4" fill="{T["ink"]}"/>')
+    out += [text(X(.38) + 14, b - 1, "0.38 s", 21, "bold", T["ink"], features=F), text(X(.38) + 14, b + 20, "1 of 9", 18, "sans", T["soft"], features=F)]
+    out.append(line(X(0), 40, X(0), 256, T["ink"], 2))
+    out += [text(X(0) + 10, 52, "You let go", 25, "waterbold", T["ink"]), text(X(.215), 52, "The text is there", 25, "waterbold", T["ink"], "middle")]
+    out.append(line(X(0), 256, X(.4), 256, T["soft"], 1.5))
     for s in (0, .1, .2, .3, .4):
-        out.append(line(X(s), 144, X(s), 151, T["soft"], 1.5)); out.append(text(X(s) + (6 if s == 0 else 0), 172, "0 s" if s == 0 else f"{s:.1f}", 17, "sans", T["soft"], "start" if s == 0 else "middle", features={"lnum": True}))
-    out.append(line(X(0), 144, X(.45), 144, T["soft"], 1.5))
-    out += [text(X(0) + 4, 208, "River listens for 0.22 s more,", 19, "sans", T["ink"], features={"lnum": True}), text(X(0) + 4, 231, "so your last word isn’t cut off.", 19, "sans", T["ink"]),
-            text(X(.22) + 4, 208, "AssemblyAI answers in", 19, "sans", T["ink"]), text(X(.22) + 4, 231, "about 0.2 s.", 19, "sans", T["ink"], features={"lnum": True}),
-            text(X(.45), 208, "0.40 to 0.45 s in all", 19, "bold", T["ink"], "end", features={"lnum": True}), text(X(.45), 231, "in three real dictations.", 19, "sans", T["ink"], "end")]
-    return svg(W, 242, "From letting go to text: 0.40 to 0.45 seconds", "".join(out))
+        out.append(line(X(s), 256, X(s), 263, T["soft"], 1.5)); out.append(text(X(s), 283, "0 s" if s == 0 else f"{s:.1f}", 17, "sans", T["soft"], "middle", features=F))
+    return svg(W, 292, "From letting go to text: 0.17 to 0.26 seconds after a pause, 0.38 on the last word", "".join(out))
 
 # ---------------------------------------------------------------- accuracy
 def accuracy(T):

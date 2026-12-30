@@ -121,8 +121,10 @@ Without that shell you get the same notes as ordinary notifications. To build yo
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/timing-dark.svg">
-  <img src="docs/timing-light.svg" width="100%" alt="After you let go, River listens for 0.22 seconds more so your last word isn't cut off. AssemblyAI then answers in about 0.2 seconds. The text was there after 0.40 to 0.45 seconds in three real dictations.">
+  <img src="docs/timing-light.svg" width="100%" alt="If you pause before you let go, only AssemblyAI's answer is left to wait for: the text was there after 0.17 to 0.26 seconds in 8 of 9 real dictations. If you're still on the last word, River first listens on for up to 0.22 seconds so it isn't cut off: 0.38 seconds in 1 of 9.">
 </picture>
+
+Half of these nine dictations had their text within 0.23 seconds. More than half of that was the trip to AssemblyAI's EU server and back, so your times depend on how far away you are.
 
 <br>
 
