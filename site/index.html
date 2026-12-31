@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>River: push-to-talk dictation for Hyprland</title>
+<meta name="description" content="Hold Right Alt, speak, let go: River types the text at your cursor. Try a scripted stand-in, then follow your voice down the river.">
+<link rel="canonical" href="https://aaraadhyahaha.github.io/river/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://aaraadhyahaha.github.io/river/">
+<meta property="og:title" content="River: push-to-talk dictation for Hyprland">
+<meta property="og:description" content="Hold Right Alt, speak, let go: River types the text at your cursor.">
+<meta property="og:image" content="https://aaraadhyahaha.github.io/river/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A river swings through its old courses and straightens into the line under a typed sentence.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/alegreya-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/alegreyasans-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>(function(d){d.classList.add("js");try{var t=localStorage.getItem("river-theme");if(t)d.dataset.theme=t}catch(e){}})(document.documentElement)</script>
+</head>
+<body>
+<a class="skip" href="#speed">Skip to the facts</a>
+<div id="page">
+<svg id="river" aria-hidden="true" focusable="false"></svg>
+
+<header class="top">
+  <nav aria-label="On this page">
+    <a href="#speed">Speed</a><a href="#say">Notation</a><a href="#plug">No network</a><a href="#desk">Where it types</a><a href="#route">Route</a><a href="#engine">Engines</a><a href="#made">The pill</a>
+  </nav>
+  <a class="source-link" href="https://github.com/aaraadhyahaha/river">Source</a>
+  <button type="button" class="theme js-only" id="theme" aria-pressed="false">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>
+    <span class="sr">Dark theme</span>
+  </button>
+</header>
+
+<main>
+<section class="hero" id="try" aria-labelledby="h-river">
+  <div class="title wrap">
+    <h1 id="h-river">River</h1>
+    <div>
+      <p class="lede">Push-to-talk dictation for Hyprland.</p>
+      <p class="sub">Hold Right Alt, speak, let go: the text is typed at your cursor.</p>
+    </div>
+  </div>
+
+  <div class="water" id="hero-water">
+    <noscript><svg class="nojs-river" viewBox="0 -190 1000 380" preserveAspectRatio="none" aria-hidden="true"><path class="o" stroke="var(--old2)" d="M-83 8Q-59 17 -46 20Q-34 22 -21 22Q-8 22 4 20Q17 18 29 14Q42 11 54 8Q67 4 79 1Q92 -2 104 -5Q117 -8 129 -10Q142 -12 154 -12Q167 -13 180 -13Q192 -12 205 -10Q218 -7 230 -4Q242 0 254 5Q267 10 279 14Q291 18 304 18Q316 19 329 16Q342 12 354 8Q366 4 378 2Q389 -1 401 -1Q413 0 426 0Q438 0 451 0Q463 0 469 0L476 0"/><path class="o" stroke="var(--old3)" d="M-84 -38Q-61 -23 -51 -13Q-40 -3 -30 7Q-19 17 -8 24Q3 32 16 35Q28 38 41 37Q54 35 66 30Q78 25 89 18Q101 11 113 4Q125 -3 137 -8Q149 -14 161 -17Q173 -21 186 -22Q199 -23 211 -22Q224 -21 237 -18Q249 -15 261 -10Q273 -5 286 1Q298 6 310 10Q322 15 334 16Q346 16 359 14Q371 11 384 7Q397 4 408 2Q420 0 431 0Q443 0 454 0Q465 0 471 0L477 0"/><path class="o" stroke="var(--old4)" d="M-82 -75Q-57 -79 -45 -73Q-33 -67 -23 -57Q-13 -46 -5 -33Q3 -19 10 -5Q17 10 24 24Q32 37 42 48Q53 58 65 62Q77 66 90 64Q102 61 113 53Q125 45 135 34Q144 23 154 12Q163 0 173 -11Q183 -22 194 -29Q206 -37 218 -40Q230 -44 243 -42Q256 -41 268 -36Q280 -31 292 -23Q303 -15 314 -7Q326 0 337 5Q348 10 359 11Q371 12 383 9Q395 7 408 4Q421 0 433 0Q445 0 456 0Q467 0 472 0L477 0"/><path class="o" stroke="var(--old5)" d="M-88 -83Q-72 -109 -61 -117Q-50 -125 -37 -126Q-25 -126 -13 -121Q-1 -115 9 -104Q18 -92 25 -78Q32 -64 37 -48Q42 -32 45 -16Q48 1 51 18Q54 34 59 50Q64 66 72 79Q80 93 91 100Q102 108 114 108Q127 109 139 102Q150 96 160 85Q169 73 176 59Q184 45 189 30Q195 14 200 -1Q206 -17 213 -31Q220 -45 229 -57Q239 -68 251 -73Q262 -79 275 -77Q288 -75 299 -66Q311 -57 321 -45Q331 -32 340 -22Q349 -11 357 -4Q366 3 375 5Q384 8 394 7Q404 5 416 3Q428 0 440 0Q453 0 465 0L477 0"/><path class="o" stroke="var(--old6)" d="M-84 111Q-77 78 -76 61Q-75 44 -76 26Q-78 9 -79 -8Q-81 -25 -83 -42Q-84 -59 -84 -76Q-83 -93 -80 -110Q-77 -127 -69 -140Q-62 -154 -51 -161Q-39 -168 -26 -169Q-14 -170 -1 -167Q11 -164 23 -157Q34 -150 43 -138Q52 -126 58 -111Q64 -96 67 -79Q71 -63 72 -45Q73 -28 74 -11Q74 6 74 23Q74 41 74 58Q75 75 78 92Q81 108 88 123Q95 137 105 147Q116 156 128 159Q141 162 153 158Q165 155 176 146Q187 137 195 124Q203 111 209 96Q215 80 218 64Q222 47 224 30Q226 13 228 -4Q229 -21 232 -38Q234 -55 239 -70Q244 -86 252 -99Q261 -112 272 -118Q284 -124 296 -119Q309 -113 321 -99Q333 -84 343 -68Q353 -52 361 -39Q368 -27 374 -19Q380 -11 385 -6Q390 -1 395 1Q400 4 406 3Q412 2 420 1Q429 0 440 0Q451 0 464 0L476 0"/><path class="o" stroke="var(--old7)" d="M-81 147Q-61 127 -53 113Q-46 99 -43 83Q-39 67 -39 50Q-39 33 -42 16Q-45 -1 -50 -16Q-55 -32 -61 -47Q-66 -63 -71 -78Q-76 -94 -78 -111Q-80 -128 -77 -144Q-73 -160 -63 -169Q-52 -177 -39 -178Q-27 -179 -15 -177Q-2 -174 10 -171Q23 -167 35 -164Q47 -160 59 -153Q70 -147 80 -136Q90 -125 96 -110Q102 -95 104 -79Q107 -62 106 -45Q106 -28 103 -11Q100 6 96 22Q93 38 89 55Q86 71 84 88Q82 105 84 122Q85 139 93 152Q100 166 112 171Q124 176 136 176Q149 176 161 173Q174 170 186 166Q198 162 210 155Q221 149 230 137Q240 125 245 110Q251 95 253 78Q255 61 255 44Q254 27 252 10Q251 -7 249 -24Q247 -40 246 -58Q245 -75 246 -92Q248 -108 253 -124Q258 -140 267 -151Q277 -161 289 -160Q301 -159 313 -146Q326 -132 338 -112Q351 -91 362 -72Q373 -52 381 -39Q389 -26 395 -19Q401 -12 404 -8Q408 -4 410 -2Q412 -1 414 0Q415 0 417 0Q418 0 421 0Q424 0 430 0Q435 0 444 0Q453 0 464 0L475 0"/><path id="nj" class="b" d="M-84 156Q-60 146 -49 138Q-38 129 -29 117Q-20 105 -14 90Q-9 74 -7 58Q-4 41 -6 24Q-7 7 -12 -9Q-16 -25 -23 -40Q-30 -54 -38 -68Q-46 -81 -54 -94Q-62 -108 -67 -123Q-73 -138 -72 -154Q-70 -171 -59 -178Q-48 -185 -35 -185Q-23 -184 -10 -180Q2 -176 14 -172Q27 -168 39 -164Q51 -161 63 -157Q76 -153 87 -146Q99 -139 109 -129Q119 -118 126 -105Q133 -91 137 -74Q141 -58 141 -41Q141 -24 137 -7Q134 9 129 25Q123 40 116 55Q110 69 103 84Q96 98 92 114Q87 130 89 147Q91 163 101 172Q112 181 124 182Q137 182 149 179Q162 176 174 172Q186 168 199 165Q211 161 223 157Q235 152 247 144Q258 137 267 125Q276 112 282 97Q287 81 289 64Q291 47 290 31Q288 14 284 -2Q280 -18 274 -33Q269 -49 263 -64Q258 -80 254 -96Q250 -112 250 -129Q251 -146 258 -159Q266 -172 278 -173Q291 -174 303 -163Q316 -152 328 -132Q341 -113 353 -91Q365 -70 377 -51Q390 -33 401 -19Q412 -5 420 -3Q429 0 434 0Q439 0 441 0Q443 0 447 0Q452 0 464 0L476 0L1010 0"/><use href="#nj" class="r"/></svg></noscript>
+    <canvas id="hero-voice" class="js-only" aria-hidden="true"></canvas>
+    <div class="typed-line" id="hero-typed">
+      <p><span class="done" id="hero-done"><noscript>Move the stand-up to Thursday.</noscript></span><span class="draft" id="hero-draft"></span><span class="caret" aria-hidden="true"></span></p>
+    </div>
+  </div>
+
+  <div class="controls wrap">
+    <noscript><p>River listens while you hold the key and shows a live, underlined draft at the cursor. When you let go, the final text replaces it. A tap starts hands-free dictation, and Esc throws the words away. The demos on this page need JavaScript.</p></noscript>
+    <div class="deck js-only">
+      <div class="keywrap">
+        <div class="pill-dock"><div class="pill" id="hero-pill"></div></div>
+        <button type="button" class="key space" id="talk" aria-describedby="hero-how">
+          <span class="key-label">Hold to talk</span><kbd>Space</kbd>
+        </button>
+        <button type="button" class="key esc" id="esc" disabled><kbd>Esc</kbd></button>
+      </div>
+      <div class="deck-notes">
+        <p class="status" id="hero-status">Hold Space and watch the river.</p>
+        <p class="honest">The words are scripted and this page doesn't use your microphone. River's real key is Right Alt; Space stands in for it here.</p>
+        <p id="hero-how">Or press and hold the key with a mouse or finger. Tap for hands-free and tap again to finish; it stops by itself after 30 quiet seconds. Esc throws it away. River never presses Enter.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="bend" data-to="l" data-kind="cut" aria-hidden="true"></div>
+
+<section class="reach" id="speed" data-side="l" aria-labelledby="h-speed">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="h-speed">0.23 seconds</h2>
+      <p class="lead">From letting go of the key to text at your cursor: the median of nine real dictations.</p>
+    </div>
+
+    <figure class="spread">
+      <div class="spread-track" aria-hidden="true">
+        <i class="band" style="--a:.425;--b:.65"></i>
+        <i class="median" style="--a:.575"></i>
+        <i class="one" style="--a:.95"></i>
+        <span class="t t0" style="--a:0">you let go</span>
+        <span class="t" style="--a:.25">0.1</span><span class="t" style="--a:.75">0.3</span><span class="t t4" style="--a:1">0.4 s</span>
+        <span class="m" style="--a:.575"><b>0.23</b> median</span>
+        <span class="e" style="--a:.5375">eight of nine</span>
+        <span class="o" style="--a:.95">one</span>
+      </div>
+      <figcaption>Half had their text within 0.23 s of letting go. Eight of the nine took 0.17 to 0.26 s; one took 0.38 s.</figcaption>
+    </figure>
+
+    <div class="race js-only" id="race">
+      <h3>Race it</h3>
+      <p>When the signal turns, press as fast as you can. River's lane is its median.</p>
+      <div class="lanes" aria-hidden="true">
+        <div class="signal" id="race-signal"><span>Wait</span></div>
+        <div class="lane you"><span class="who">You</span><span class="channel"><i id="lane-you"></i></span><output id="time-you">–</output></div>
+        <div class="lane riv"><span class="who">River</span><span class="channel"><i id="lane-river"></i></span><output id="time-river">–</output></div>
+      </div>
+      <div class="race-row">
+        <button type="button" class="key big" id="race-btn">Start the race</button>
+        <p class="status" id="race-status">Mouse, finger or Space.</p>
+      </div>
+    </div>
+
+    <div class="replay js-only" id="replay">
+      <h3>The same moment, ten times slower</h3>
+      <div class="seg" role="group" aria-label="How you let go">
+        <button type="button" class="buoy" data-case="paused" aria-pressed="true">You paused first</button>
+        <button type="button" class="buoy" data-case="talking" aria-pressed="false">You're still on the last word</button>
+      </div>
+      <div class="replay-stage">
+        <canvas id="replay-canvas" aria-hidden="true"></canvas>
+        <span class="node far" id="replay-far">AssemblyAI, EU server</span>
+        <p class="replay-text" aria-hidden="true"><span class="draft" id="replay-draft">move the stand-up to thursday</span><span class="done" id="replay-done">Move the stand-up to Thursday.</span><span class="caret"></span></p>
+        <output class="clock" id="replay-clock">0.000 s</output>
+      </div>
+      <button type="button" class="key" id="replay-btn">Play it slowly</button>
+    </div>
+
+    <ul class="why" id="why">
+      <li data-step="quiet"><b>It stops listening early.</b> As soon as the room has been quiet for 120 ms. If you're still on the last word when you let go, it first listens on for up to 0.22 s so the word isn't cut off.</li>
+      <li data-step="stream"><b>It streams while you talk,</b> so nearly everything is recognised before you let go. If you paused first, only AssemblyAI's answer is left to wait for.</li>
+      <li data-step="trip"><b>Distance is most of the wait.</b> More than half of the 0.23 s is the trip to AssemblyAI's EU server and back, so it depends on where you are.</li>
+      <li data-step="typed"><b>It types in one step,</b> through a Wayland input method.</li>
+    </ul>
+  </div>
+</section>
+
+<div class="bend" data-to="r" data-kind="bends" aria-hidden="true"></div>
+
+<section class="reach" id="say" data-side="r" aria-labelledby="h-say">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="h-say">Say it, see it</h2>
+      <p class="lead">Say a formula and River types it as notation. An ordinary sentence stays as it is.</p>
+    </div>
+    <noscript>
+      <dl class="pairs">
+        <dt>d of x y is equal to x d y plus y d x</dt><dd>d(xy) = xdy + ydx</dd>
+        <dt>d y by d x</dt><dd>dy/dx</dd>
+        <dt>two H two plus O two gives two H two O</dt><dd>2H₂ + O₂ → 2H₂O</dd>
+        <dt>C r two O seven two minus</dt><dd>Cr₂O₇²⁻</dd>
+        <dt>delta G naught equals minus n F E naught cell</dt><dd>ΔG° = -nFE°cell</dd>
+        <dt>one point eight into ten to the power minus ten</dt><dd>1.8 × 10⁻¹⁰</dd>
+        <dt>s p three</dt><dd>sp³</dd>
+        <dt>three d five four s one</dt><dd>3d⁵ 4s¹</dd>
+        <dt>Upload it to S3 and press F5.</dt><dd>Upload it to S3 and press F5.</dd>
+      </dl>
+    </noscript>
+    <div class="sayit js-only">
+      <div class="say-stage" id="say-stage">
+        <p class="said"><span class="tag">You say</span><span id="said"></span></p>
+        <canvas id="say-canvas" aria-hidden="true"></canvas>
+        <p class="typedn"><span class="tag">River types</span><span id="typedn"></span><span class="caret" aria-hidden="true"></span></p>
+        <p class="alone" id="alone" hidden>Left as it is.</p>
+      </div>
+      <div class="choices" id="say-choices" role="group" aria-label="Spoken lines"></div>
+    </div>
+  </div>
+</section>
+
+<div class="bend" data-to="l" data-kind="calm" aria-hidden="true"></div>
+
+<section class="reach" id="plug" data-side="l" aria-labelledby="h-plug">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="h-plug">Pull the plug</h2>
+      <p class="lead">Cut the network in the middle of a sentence. River keeps listening, and if the network comes back in time the text arrives whole.</p>
+    </div>
+    <div class="dam js-only" id="dam">
+      <div class="dam-stage">
+        <canvas id="dam-canvas" aria-hidden="true"></canvas>
+        <span class="node you">your voice</span>
+        <span class="node server" id="dam-server">AssemblyAI</span>
+      </div>
+      <div class="dam-field">
+        <p><span class="done" id="dam-done"></span><span class="draft" id="dam-draft"></span><span class="caret" aria-hidden="true"></span><span class="hint">Your text lands here.</span></p>
+      </div>
+      <div class="dam-under">
+        <div class="pill-dock"><div class="pill" id="dam-pill"></div></div>
+        <p class="clip" id="dam-clip" hidden><span class="tag">Clipboard</span> <span></span></p>
+      </div>
+      <div class="dam-buttons">
+        <button type="button" class="key" id="dam-talk">Start talking</button>
+        <button type="button" class="key warn" id="dam-cut">Cut the network</button>
+        <button type="button" class="key" id="dam-fail">Make AssemblyAI fail</button>
+      </div>
+      <p class="status" id="dam-status">Start talking, or cut the network straight away.</p>
+      <div class="outage">
+        <p><span class="tag">Without a network</span> <output id="dam-secs">0 s</output></p>
+        <div class="gauge" aria-hidden="true">
+          <i id="dam-gauge"></i>
+          <span class="mark" style="--a:.36">9 s</span><span class="mark" style="--a:.6">15 s</span><span class="mark end" style="--a:1">25 s, gives up</span>
+        </div>
+        <p class="small">This outage clock runs four times fast.</p>
+      </div>
+    </div>
+    <div class="facts">
+      <p>In tests on one minute of speech:</p>
+      <ul>
+        <li><b>9 s without the network:</b> the text was there 0.6 s after release.</li>
+        <li><b>15 s without it:</b> 4.0 s.</li>
+        <li><b>Words wrong, both times:</b> 1.4%, the same as with no outage.</li>
+      </ul>
+      <p>River gives up after 25 s without a network while you talk, or 10 s after you let go, and then copies what it had heard. If AssemblyAI itself fails, Deepgram takes over: River sends it what you already said, and the pill shows the name "Deepgram".</p>
+    </div>
+  </div>
+</section>
+
+<div class="bend" data-to="r" data-kind="braid" aria-hidden="true"></div>
+
+<section class="reach" id="desk" data-side="r" aria-labelledby="h-desk">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="h-desk">Where it won't type</h2>
+      <p class="lead">Before it types, River checks where the words would land. Pick a spot and dictate into it.</p>
+    </div>
+    <noscript>
+      <ul class="plain">
+        <li>A text field: typed at the cursor.</li>
+        <li>A password field: River won't start. "River doesn't type passwords"</li>
+        <li>You switched to another window while talking: "You switched windows. Text copied"</li>
+        <li>A window with no text field in focus: "No text field here. Text copied"</li>
+        <li>The screen locks while you talk: "Stopped: the screen is locked", and the text is copied.</li>
+        <li>Esc: nothing is typed, nothing is copied, no message.</li>
+      </ul>
+    </noscript>
+    <div class="deskdemo js-only" id="deskdemo">
+      <div class="choices targets" id="targets" role="group" aria-label="Where to dictate">
+        <button type="button" class="buoy" data-go="text" aria-pressed="false">Into a text field</button>
+        <button type="button" class="buoy" data-go="password" aria-pressed="false">Into a password field</button>
+        <button type="button" class="buoy" data-go="switch" aria-pressed="false">Switch windows midway</button>
+        <button type="button" class="buoy" data-go="nofield" aria-pressed="false">No text field in focus</button>
+        <button type="button" class="buoy" data-go="lock" aria-pressed="false">Lock the screen midway</button>
+        <button type="button" class="buoy" data-go="esc" aria-pressed="false">Press Esc midway</button>
+      </div>
+      <div class="screen" id="screen" aria-hidden="true">
+        <div class="bar"><span></span><span></span><span></span></div>
+        <div class="win notes" data-win="notes"><p class="wh">Notes</p><p><span class="done"></span><span class="draft"></span><span class="caret"></span></p></div>
+        <div class="win signin" data-win="signin"><p class="wh">Sign in</p><p class="field">name</p><p class="field pass">••••<span class="caret"></span></p></div>
+        <div class="win photo" data-win="photo"><p class="wh">Photos</p>
+          <svg viewBox="0 0 200 90" preserveAspectRatio="xMidYMid slice"><path class="hill1" d="M0 90V58Q40 30 80 52T160 40Q184 34 200 46V90Z"/><path class="hill2" d="M0 90V72Q50 52 104 70T200 66V90Z"/><path class="stream" d="M96 90C90 78 122 76 112 68S96 62 106 58"/><circle class="sun" cx="156" cy="20" r="9"/></svg>
+        </div>
+        <div class="lockscreen"><svg viewBox="0 0 24 24" width="36" height="36"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Locked</span></div>
+        <kbd class="escflash">Esc</kbd>
+        <div class="pill-dock"><div class="pill" id="desk-pill"></div></div>
+      </div>
+      <div class="mouths" id="mouths">
+        <svg viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true">
+          <path class="m m-typed" d="M150 0C150 34 50 30 50 70"/><path class="m m-copied" d="M150 0V70"/><path class="m m-nothing" d="M150 0C150 34 250 30 250 70"/>
+        </svg>
+        <div class="mouth to-typed"><b>Typed</b><span>at your cursor</span></div>
+        <div class="mouth to-copied"><b>Copied</b><span id="clipboard">to the clipboard</span></div>
+        <div class="mouth to-nothing"><b>Nothing</b><span>goes anywhere</span></div>
+      </div>
+      <p class="status" id="desk-status">Choose a spot above.</p>
+    </div>
+  </div>
+</section>
+
+<div class="bend" data-to="l" data-kind="grand" aria-hidden="true"></div>
+
+<section class="reach route" id="route" data-side="c" aria-labelledby="h-route">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="h-route">Follow your voice</h2>
+      <p class="lead">From the microphone to the cursor: where it goes, what goes with it, and what it costs.</p>
+    </div>
+  </div>
+  <div class="bend inner" data-to="c" data-kind="calm" aria-hidden="true"></div>
+  <div class="wrap">
+    <ol class="stations">
+      <li class="station" data-station="mic">
+        <h3>Your microphone</h3>
+        <p>Your voice leaves the computer only while you dictate.</p>
+        <p>The mic stays open for 2 minutes after you dictate, because a cold one needs about 0.2 s to reach full level. That audio is thrown away.</p>
+        <svg class="warm" viewBox="0 0 300 74" role="img" aria-label="A cold microphone takes about 0.2 seconds to reach full level. A warm one is already there.">
+          <path class="cold" d="M4 62C40 62 44 14 92 14H136"/><path class="hot" d="M168 14H296"/>
+          <path class="dim" d="M4 68H92"/><text x="4" y="48">cold</text><text x="48" y="60">0.2 s</text><text x="232" y="36">warm</text>
+        </svg>
+      </li>
+      <li class="station" data-station="hints">
+        <h3>Two tributaries</h3>
+        <p>Your own word list, and the project and branch of a focused terminal, go along as hints. Window titles are never sent.</p>
+      </li>
+      <li class="station" data-station="assembly">
+        <h3>AssemblyAI, EU server</h3>
+        <p>The usual engine. Its documentation says audio sent to its EU server isn't used for training.</p>
+        <p>$0.30 for each hour connected, the first $50 free: about 11 months at 30 minutes a day.</p>
+        <div class="months" role="img" aria-label="About 11 months of free use"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <p class="small">Prices from December 2026.</p>
+      </li>
+      <li class="station" data-station="deepgram">
+        <h3>Deepgram, the side channel</h3>
+        <p>Only when AssemblyAI fails. River asks Deepgram to leave your audio out of training too.</p>
+        <p>It has its own $200 of free credit (December 2026).</p>
+      </li>
+      <li class="station" data-station="cursor">
+        <h3>Your cursor</h3>
+        <p>The finished text is typed where you are. The log holds timings and errors, never your text.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<div class="bend" data-to="r" data-kind="calm" aria-hidden="true"></div>
+
+<section class="reach" id="engine" data-side="r" aria-labelledby="h-engine">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="h-engine">Choosing the engine</h2>
+      <p class="lead">Words wrong on 30 recordings of one speaker with a fan running, December 2026. Four engines, same recordings.</p>
+    </div>
+    <div class="chart" id="chart">
+      <div class="rows" role="group" aria-label="Words wrong by engine. Choose one to see it in 100 words.">
+        <button type="button" class="row" data-lo="3" data-hi="3" aria-pressed="true"><span class="name">AssemblyAI 3.7 Realtime</span><span class="plot" style="--lo:3;--hi:3"><i></i></span><span class="val">about 3%</span></button>
+        <button type="button" class="row" data-lo="6" data-hi="8" aria-pressed="false"><span class="name">ElevenLabs Scribe v3 Live</span><span class="plot" style="--lo:6;--hi:8"><i></i></span><span class="val">6 to 8%</span></button>
+        <button type="button" class="row" data-lo="7" data-hi="12" aria-pressed="false"><span class="name">ElevenLabs Scribe v2</span><span class="plot" style="--lo:7;--hi:12"><i></i></span><span class="val">7 to 12%</span></button>
+        <button type="button" class="row" data-lo="12" data-hi="15" aria-pressed="false"><span class="name">Deepgram Nova-3</span><span class="plot" style="--lo:12;--hi:15"><i></i></span><span class="val">12 to 15%</span></button>
+        <div class="axis" aria-hidden="true"><span style="--v:0">0</span><span style="--v:5">5</span><span style="--v:10">10</span><span style="--v:15">15%</span></div>
+      </div>
+      <p class="limit"><b>One speaker, one room.</b> This is how these four did on one person's voice with one fan. It is not a general ranking of these companies.</p>
+    </div>
+    <div class="hundred js-only">
+      <p id="hundred-label" class="status">In 100 words, about 3 wrong.</p>
+      <div class="words" id="words" aria-hidden="true"></div>
+      <p class="small">Which words are marked is only an illustration. The paler marks show the upper end of a range.</p>
+    </div>
+  </div>
+</section>
+
+<div class="bend" data-to="l" data-kind="grand" aria-hidden="true"></div>
+
+<section class="reach" id="made" data-side="l" aria-labelledby="h-made">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="h-made">The pill, and what it's made of</h2>
+      <p class="lead">While River listens, a small pill sits on your screen. It was up 11 to 15 ms after the key press in the lab.</p>
+    </div>
+    <ul class="pills" id="pills">
+      <li><div class="pill up" data-state="listen" aria-hidden="true"></div><p>Listening</p></li>
+      <li><div class="pill up" data-state="hands" aria-hidden="true"></div><p>Hands-free, with the time</p></li>
+      <li><div class="pill up" data-state="backup" aria-hidden="true"></div><p>"Deepgram": the backup has taken over</p></li>
+      <li><div class="pill up" data-state="muted" aria-hidden="true"></div><p>"The mic is muted"</p></li>
+      <li><div class="pill up" data-state="switched" aria-hidden="true"></div><p>"You switched windows. Text copied"</p></li>
+    </ul>
+
+    <div class="dodge js-only" id="dodge">
+      <div class="dodge-stage" id="dodge-stage">
+        <p>It moves out of your cursor's way, and clicks go straight through it. It is sitting on a button now: go and press it.</p>
+        <button type="button" class="key" id="under">Pressed <output id="under-count">0</output> times</button>
+        <div class="pill up" id="dodge-pill" aria-hidden="true"></div>
+        <svg class="cursor" id="fake-cursor" viewBox="0 0 20 28" width="20" height="28" aria-hidden="true"><path d="M2 2v20l5-5 4 9 4-2-4-8h7z"/></svg>
+      </div>
+      <button type="button" class="key" id="dodge-btn">Bring a cursor to it</button>
+    </div>
+
+    <div class="anatomy">
+      <p class="lead">One Rust process.</p>
+      <ol class="flow">
+        <li><b>PipeWire</b><span>the audio in</span></li>
+        <li class="self"><b>River</b><span>one Rust process</span></li>
+        <li><b>WebSocket</b><span>to the engine</span></li>
+        <li><b>Wayland input method</b><span>the typing</span></li>
+      </ol>
+      <p class="rest"><b>At rest:</b> 0% CPU and 16 MB of memory.</p>
+    </div>
+
+    <div class="runs">
+      <h3>What it runs on</h3>
+      <ul>
+        <li>Hyprland with a Lua config, PipeWire, a keyring, and your own API keys.</li>
+        <li>English only, and no offline mode.</li>
+        <li>X11 apps get no live draft, only the finished text.</li>
+        <li>Tested in Chrome, Zen, kitty and Electron.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="end" id="end" aria-label="The end">
+  <div class="end-water" aria-hidden="true">
+    <noscript><svg class="nojs-river" viewBox="0 -190 480 380" preserveAspectRatio="none" aria-hidden="true"><path class="o" stroke="var(--old2)" d="M-83 8Q-59 17 -46 20Q-34 22 -21 22Q-8 22 4 20Q17 18 29 14Q42 11 54 8Q67 4 79 1Q92 -2 104 -5Q117 -8 129 -10Q142 -12 154 -12Q167 -13 180 -13Q192 -12 205 -10Q218 -7 230 -4Q242 0 254 5Q267 10 279 14Q291 18 304 18Q316 19 329 16Q342 12 354 8Q366 4 378 2Q389 -1 401 -1Q413 0 426 0Q438 0 451 0Q463 0 469 0L476 0"/><path class="o" stroke="var(--old3)" d="M-84 -38Q-61 -23 -51 -13Q-40 -3 -30 7Q-19 17 -8 24Q3 32 16 35Q28 38 41 37Q54 35 66 30Q78 25 89 18Q101 11 113 4Q125 -3 137 -8Q149 -14 161 -17Q173 -21 186 -22Q199 -23 211 -22Q224 -21 237 -18Q249 -15 261 -10Q273 -5 286 1Q298 6 310 10Q322 15 334 16Q346 16 359 14Q371 11 384 7Q397 4 408 2Q420 0 431 0Q443 0 454 0Q465 0 471 0L477 0"/><path class="o" stroke="var(--old4)" d="M-82 -75Q-57 -79 -45 -73Q-33 -67 -23 -57Q-13 -46 -5 -33Q3 -19 10 -5Q17 10 24 24Q32 37 42 48Q53 58 65 62Q77 66 90 64Q102 61 113 53Q125 45 135 34Q144 23 154 12Q163 0 173 -11Q183 -22 194 -29Q206 -37 218 -40Q230 -44 243 -42Q256 -41 268 -36Q280 -31 292 -23Q303 -15 314 -7Q326 0 337 5Q348 10 359 11Q371 12 383 9Q395 7 408 4Q421 0 433 0Q445 0 456 0Q467 0 472 0L477 0"/><path class="o" stroke="var(--old5)" d="M-88 -83Q-72 -109 -61 -117Q-50 -125 -37 -126Q-25 -126 -13 -121Q-1 -115 9 -104Q18 -92 25 -78Q32 -64 37 -48Q42 -32 45 -16Q48 1 51 18Q54 34 59 50Q64 66 72 79Q80 93 91 100Q102 108 114 108Q127 109 139 102Q150 96 160 85Q169 73 176 59Q184 45 189 30Q195 14 200 -1Q206 -17 213 -31Q220 -45 229 -57Q239 -68 251 -73Q262 -79 275 -77Q288 -75 299 -66Q311 -57 321 -45Q331 -32 340 -22Q349 -11 357 -4Q366 3 375 5Q384 8 394 7Q404 5 416 3Q428 0 440 0Q453 0 465 0L477 0"/><path class="o" stroke="var(--old6)" d="M-84 111Q-77 78 -76 61Q-75 44 -76 26Q-78 9 -79 -8Q-81 -25 -83 -42Q-84 -59 -84 -76Q-83 -93 -80 -110Q-77 -127 -69 -140Q-62 -154 -51 -161Q-39 -168 -26 -169Q-14 -170 -1 -167Q11 -164 23 -157Q34 -150 43 -138Q52 -126 58 -111Q64 -96 67 -79Q71 -63 72 -45Q73 -28 74 -11Q74 6 74 23Q74 41 74 58Q75 75 78 92Q81 108 88 123Q95 137 105 147Q116 156 128 159Q141 162 153 158Q165 155 176 146Q187 137 195 124Q203 111 209 96Q215 80 218 64Q222 47 224 30Q226 13 228 -4Q229 -21 232 -38Q234 -55 239 -70Q244 -86 252 -99Q261 -112 272 -118Q284 -124 296 -119Q309 -113 321 -99Q333 -84 343 -68Q353 -52 361 -39Q368 -27 374 -19Q380 -11 385 -6Q390 -1 395 1Q400 4 406 3Q412 2 420 1Q429 0 440 0Q451 0 464 0L476 0"/><path class="o" stroke="var(--old7)" d="M-81 147Q-61 127 -53 113Q-46 99 -43 83Q-39 67 -39 50Q-39 33 -42 16Q-45 -1 -50 -16Q-55 -32 -61 -47Q-66 -63 -71 -78Q-76 -94 -78 -111Q-80 -128 -77 -144Q-73 -160 -63 -169Q-52 -177 -39 -178Q-27 -179 -15 -177Q-2 -174 10 -171Q23 -167 35 -164Q47 -160 59 -153Q70 -147 80 -136Q90 -125 96 -110Q102 -95 104 -79Q107 -62 106 -45Q106 -28 103 -11Q100 6 96 22Q93 38 89 55Q86 71 84 88Q82 105 84 122Q85 139 93 152Q100 166 112 171Q124 176 136 176Q149 176 161 173Q174 170 186 166Q198 162 210 155Q221 149 230 137Q240 125 245 110Q251 95 253 78Q255 61 255 44Q254 27 252 10Q251 -7 249 -24Q247 -40 246 -58Q245 -75 246 -92Q248 -108 253 -124Q258 -140 267 -151Q277 -161 289 -160Q301 -159 313 -146Q326 -132 338 -112Q351 -91 362 -72Q373 -52 381 -39Q389 -26 395 -19Q401 -12 404 -8Q408 -4 410 -2Q412 -1 414 0Q415 0 417 0Q418 0 421 0Q424 0 430 0Q435 0 444 0Q453 0 464 0L475 0"/><use href="#nj" class="b"/><use href="#nj" class="r"/></svg></noscript>
+  </div>
+  <div class="wrap">
+    <p class="last" id="last"><span id="last-text">River is a personal project.</span><span class="caret" id="last-caret" aria-hidden="true"></span></p>
+    <p class="source"><a href="https://github.com/aaraadhyahaha/river">Source and setup steps on <span>GitHub<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8.5 7H17v8.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></p>
+  </div>
+  <footer class="wrap">
+    <a href="#try">Back up to try it again</a>
+    <p>Prices are from December 2026. Set in <a href="fonts/OFL-Alegreya.txt">Alegreya</a> and <a href="fonts/OFL-AlegreyaSans.txt">Alegreya Sans</a>, under the SIL Open Font License.</p>
+  </footer>
+</section>
+</main>
+</div>
+
+<div class="sr" role="status" aria-live="polite" id="live"></div>
+
+<script src="js/meander.js" defer></script>
+<script src="js/core.js" defer></script>
+<script src="js/river.js" defer></script>
+<script src="js/hero.js" defer></script>
+<script src="js/speed.js" defer></script>
+<script src="js/say.js" defer></script>
+<script src="js/dam.js" defer></script>
+<script src="js/desk.js" defer></script>
+<script src="js/more.js" defer></script>
+</body>
+</html>
