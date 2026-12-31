@@ -122,6 +122,7 @@ pub struct Engine<F: Fn(Out)> {
     out: F,
     /// dictations up to this id are cancelled
     cancelled: Arc<AtomicU64>,
+    /// read when first needed: River starts before the lock screen has opened the keyring, and asking then shows a password dialog
     keys: [Option<String>; 2],
     starts: VecDeque<Instant>,
     avoid_until: Option<Instant>,
@@ -298,7 +299,7 @@ fn give_up(job: &Job) -> bool {
 
 impl<F: Fn(Out)> Engine<F> {
     pub fn new(rx: mpsc::Receiver<Cmd>, cancelled: Arc<AtomicU64>, out: F) -> Self {
-        Engine { rx, out, cancelled, keys: [key(Kind::Assembly), key(Kind::Deepgram)], starts: VecDeque::new(), avoid_until: None, avoid_net: false, spare: None }
+        Engine { rx, out, cancelled, keys: [None, None], starts: VecDeque::new(), avoid_until: None, avoid_net: false, spare: None }
     }
 
     /// Runs until the other side of the channel is dropped.
@@ -404,7 +405,7 @@ impl<F: Fn(Out)> Engine<F> {
             self.starts.push_back(now);
         }
         let slot = &mut self.keys[kind as usize];
-        if slot.is_none() { *slot = key(kind); } // the keyring may have been locked at startup
+        if slot.is_none() { *slot = key(kind); }
         let Some(k) = slot.clone() else { return fail("has no API key in the keyring", 60) };
         let t = Instant::now();
         let s = Session::open(kind, &k, hints).inspect_err(|f| {
