@@ -12,8 +12,6 @@ Open: chemistry in the user's own voice, and more of their terms, when they send
 - `B` below is `~/.claude/jobs/3118331b/tmp/chem`.
 
 ## The Esc fix and the README pictures (live since 2026-12-31, 18:23)
-- **Pushing:** the user approved it for both repos on 2026-12-31. `github.com` is blocked by their own Focus mode (`focus-block`, in `/etc/hosts`): don't work around it.
-  If `git status -sb` in either repo still says "ahead", run `git push origin main` there once Focus is off.
 - **Esc while the text is on its way:** the end that a cancel causes carries `"cancelled":true` (`update` in `main.rs`); `riverModel.ts` keeps it and `parting` reads it.
   Lab: `drive.py feed` 30 of 30 (with a new check for this), `safety` 7 of 7; `pill.py esc` and `pill.py sent` filmed in the lab's shell: rust and drawn back, against poured out.
 - **README pictures:** `docs/pill-*.svg` here, `.github/assets/river.svg` there. Both take the pill's shapes from the shell's own `meanderModel.ts`, through
