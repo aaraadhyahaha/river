@@ -2,8 +2,9 @@
 
 Needs numpy, fonttools and uharfbuzz. FONT_DIR holds the files named in FACES (ink.py): Alegreya, Alegreya Sans and
 Material Symbols Rounded, all from Google Fonts. The text becomes outlines, so readers need no fonts.
+The pill is drawn by the shell's own code: that needs Node.js and hypr-dotfiles, in ~/.config or where DOTFILES says.
 The numbers in the figures are written here by hand: change them together with the README."""
-import random, sys
+import json, os, random, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from ink import *
@@ -11,6 +12,7 @@ import meander
 
 W = 880
 OUT = Path(sys.argv[2])
+PILL = Path(os.environ.get("DOTFILES", Path.home() / ".config")) / ".github/readme/pill.mjs"
 line = lambda x1, y1, x2, y2, c, w=1.5, extra="": f'<path d="M{n(x1)} {n(y1)}L{n(x2)} {n(y2)}" stroke="{c}" stroke-width="{w}" fill="none" stroke-linecap="round" {extra}/>'
 stroke = lambda pts, c, w, extra="": f'<path d="{curve(pts)}" fill="none" stroke="{c}" stroke-width="{w}" {extra}/>'
 
@@ -18,7 +20,7 @@ def ease(a, b, x):
     t = min(1, max(0, (x - a) / (b - a))); return t * t * t * (t * (6 * t - 15) + 10)
 
 def speech(x0, x1, y, half=10, thread=1.6, seed=0, step=5):
-    """The pill's river from x0 to x1: a thread that the voice widens."""
+    """The voice as a river from x0 to x1: a thread that it widens."""
     N = int((x1 - x0) / step); r = random.Random(seed); words = []
     t = .02
     while t < .97:
@@ -190,32 +192,68 @@ def delta(T):
     return svg(W, int(H), "Where the text lands: typed, copied, or nothing", "".join(out))
 
 # ---------------------------------------------------------------- the pill
+GROUND, RIM, WHITE = "#10211f", "#f3f1e8", "#f7f5ee"
+RUST = "#e8785a"
+hexed = lambda c: "#%02x%02x%02x" % tuple(c)
+
+def scenes():
+    """What the shell's own code draws, in each of the pill's states (.github/readme/pill.mjs in hypr-dotfiles)."""
+    chars = sorted(set("0:12DeepgramYou switched windows. Text copiedThe mic is muted"))
+    widths = {c: width(c, 14.5, "medium", features=TNUM if c in "0:12" else None) for c in chars}
+    return json.loads(subprocess.run(["node", PILL, json.dumps(widths)], capture_output=True, text=True, check=True).stdout)
+TNUM = {"tnum": True, "lnum": True}
+
+FINE = 5  # the pill's outlines are in whole fifths of a pixel, from point to point: that is a third of the size
+def soft(pts, k=1, step=1):
+    """A closed outline, rounded off between its points, `k` times as large. Every `step`th point."""
+    P = [(x * k * FINE, y * k * FINE) for x, y in pts[::step]]; mids = [(round((a[0] + b[0]) / 2), round((a[1] + b[1]) / 2)) for a, b in zip(P[-1:] + P, P)]
+    out = f"M{mids[0][0]} {mids[0][1]}q"
+    for (x, y), a, b in zip(P, mids, mids[1:] + mids[:1]): out += "".join(f"{v}" if v < 0 else f" {v}" for v in (round(x) - a[0], round(y) - a[1], b[0] - a[0], b[1] - a[1]))
+    return out + "z"
+
+def shapes(q, k, step=1):
+    """The pill's outlines, back to front: outline, colour, opacity, and what else belongs to the path. A pill that is
+    fading fades as a whole, or its courses would show through each other."""
+    yield soft(q["bank"], k, step), GROUND, .9, f'stroke="{RIM}" stroke-width="{FINE}" stroke-opacity=".15"'
+    for f in q["water"]: yield soft(f["points"], k, step), hexed(f["colour"]), 1, ""
+    for p in q["stem"]["parts"]: yield soft(p, k, step), hexed((q["stem"]["turn"] or q["stem"])["colour"]), 1, ""
+
 def pill(T):
-    out = []; css = []
-    def body(x, y, w): return f'<rect x="{x}" y="{y}" width="{n(w)}" height="51" rx="25.5" fill="#26262c"/><rect x="{x+.75}" y="{y+.75}" width="{n(w-1.5)}" height="49.5" rx="24.75" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="1.5"/>'
-    out.append('<defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="0"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff"/><stop offset=".94" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>')
-    PER = 420
-    def loop(seed):  # one period, drawn twice, so it can run for ever
-        r = random.Random(seed); ws = []; x = 6
-        while x < PER - 40:
-            d = r.uniform(26, 62); ws.append((x, x + d, r.uniform(.35, 1))); x += d * r.uniform(.75, 1.5)
-        pts = [(x, 0) for x in range(0, 2 * PER + 1, 4)]
-        return band(pts, lambda i: 1.4 + 15 * voice((i * 4) % PER, ws))
-    css.append(f"@keyframes s{{to{{transform:translateX(-{PER}px)}}}}.s{{animation:s 3.5s linear infinite}}")
-    out.append(f'<path id="v" d="{loop(5)}" fill="#fff"/><path id="q" d="{loop(8)}" fill="#fff"/></defs>')
-    def river(x, y, w, i, ref):
-        return (f'<mask id="k{i}" maskUnits="userSpaceOnUse" x="{x}" y="{y-20}" width="{w}" height="40"><rect x="{x}" y="{y-20}" width="{w}" height="40" rx="14" fill="url(#g)"/></mask>'
-                f'<g mask="url(#k{i})"><g transform="translate({x} {y})"><g class="s"><use href="#{ref}"/></g></g></g>')
-    def cap(x, y, a, b=None): out.append(text(x, y, a, 18, "sans", T["soft"]) + (text(x, y + 21, b, 18, "sans", T["soft"]) if b else ""))
-    y = 4; cw = 306
-    out += [body(0, y, 252), river(22, y + 25.5, 208, 0, "v")]; cap(4, y + 80, "Listening")
-    out += [body(cw, y, 270), river(cw + 22, y + 25.5, 168, 1, "q"), text(cw + 246, y + 32, "0:12", 20, "medium", "#fff", "end", features={"tnum": True, "lnum": True})]; cap(cw + 4, y + 80, "Hands-free, with the time")
-    out += [body(2 * cw, y, 268), river(2 * cw + 22, y + 25.5, 130, 2, "v"), text(2 * cw + 244, y + 32, "Deepgram", 20, "medium", "#fff", "end")]; cap(2 * cw + 4, y + 80, "The backup has taken over")
-    y = 126
-    out += [body(0, y, 208), text(20, y + 38, "mic_off", 25, "symbol", "#f0877a"), text(54, y + 32, "The mic is muted", 20, "medium", "#fff")]; cap(4, y + 80, "Something needs you")
-    out += [body(cw, y, 352), text(cw + 20, y + 38, "content_paste", 25, "symbol", "#fff"), text(cw + 54, y + 32, "You switched windows. Text copied", 20, "medium", "#fff")]; cap(cw + 4, y + 80, "Where your words went")
-    css.append("@media(prefers-reduced-motion:reduce){.s{animation:none}}")
-    return svg(W, 218, "The pill: listening, hands-free, on the backup, mic muted, text copied", "".join(out), "".join(css))
+    S = scenes(); out = []; clips = []; cw = 306
+    def at(x, y, q, k=1.0):
+        """a pill with its left end at x and its middle at y"""
+        left = min(p[0] for p in q["bank"]) * k
+        out.append(f'<g transform="translate({n(x - left)} {n(y + 22 * k)})" opacity="{q["alpha"]:.2f}"><g transform="scale({1 / FINE})">')
+        for i, (d, c, o, more) in enumerate(shapes(q, k)):
+            if i == 0: clips.append(d); out.append(f'<clipPath id="b{len(clips)}"><path d="{d}"/></clipPath>')
+            out.append(f'<path d="{d}" fill="{c}" fill-opacity="{o:.2f}" {more or f"""clip-path="url(#b{len(clips)})\""""}/>')
+        out.append("</g>")
+        if c := q["cut"]: out.append(f'<rect x="{n(c["x"]*k - 1.5)}" y="{n(c["y"]*k - 3.5)}" width="3" height="7" rx="1.5" fill="{RUST}"/>')
+        for d in q["drops"]: out.append(f'<ellipse cx="{n(d["x"]*k)}" cy="{n(d["y"]*k)}" rx="{n(d["rx"]*k)}" ry="{n(d["ry"]*k)}" fill="{WHITE}"/>')
+        if r := q["ring"]: out.append(f'<circle cx="{n(r["x"]*k)}" cy="{n(r["y"]*k)}" r="{n(r["r"]*k)}" fill="{GROUND}" stroke="{WHITE}" stroke-width="2"/>')
+        for l in q["letters"]:
+            out.append(f'<g transform="translate({n(l["x"]*k)} {n(l["y"]*k)}) rotate({math.degrees(l["angle"]):.1f})">' + text(0, 4.9, l["c"], 14.5, "medium", hexed(l["colour"]), "middle", features=TNUM if l["c"] in "0:12" else None) + "</g>")
+        if t := q["note"]:
+            x, y = t["x"], t["y"]
+            out.append(text(x + 7, y + 3.4, t["icon"], 17, "symbol", RUST if t["alert"] else "#fff", "middle") + text(x + 24, y + .3, t["text"], 14.5, "medium", "#fff"))
+        out.append("</g>")
+    # the large one runs: every outline goes through its shapes and comes back to the first
+    k = 2.6; loop = S["loop"]; frames = [list(shapes(q, k, 2)) for q in loop]; x0 = 104.5 * k
+    def large(moving):
+        return "".join(f'<path d="{d}" fill="{c}" fill-opacity="{o:.2f}" {more}>' + (f'<animate attributeName="d" dur="3.2s" repeatCount="indefinite" values="{";".join(f[i][0] for f in frames + frames[:1])}"/>' if moving else "") + "</path>"
+                       for i, (d, c, o, more) in enumerate(frames[0]))
+    big = f'<g transform="translate({n(x0)} {n(62 + 22 * k)}) scale({1 / FINE})">'
+    out.append(f'{big}<g class="run">{large(True)}</g><g class="still">{large(False)}</g></g>')
+    X = 588
+    out.append(text(X, 44, "Listening", 30, "waterbold", T["ink"]))
+    for i, l in enumerate(("The white line is your voice.", "The colours are where it was", "a moment ago.")): out.append(text(X, 72 + 22 * i, l, 18, "sans", T["soft"]))
+    rows = [[("hands", "Hands-free, with the time"), ("backup", "The backup has taken over"), ("wait", "The text is on its way")],
+            [("copied", "Where your words went"), ("muted", "Something needs you"), ("cancel", "Esc: it draws back")]]
+    for r, row in enumerate(rows):
+        for c, (name, says) in enumerate(row):
+            y = 176 + r * 104; at(c * cw, y, S[name]); out.append(text(c * cw + 6, y + 48, says, 18, "sans", T["soft"]))
+    return svg(W, 338, "The pill: listening, hands-free, on the backup, sending, text copied, mic muted, cancelled", "".join(out),
+               ".still{display:none}@media(prefers-reduced-motion:reduce){.run{display:none}.still{display:inline}}")
 
 # ---------------------------------------------------------------- release to text
 def timing(T):

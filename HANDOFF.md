@@ -11,6 +11,39 @@ Open: chemistry in the user's own voice, and more of their terms, when they send
 - **`words.txt` is live the moment it is saved:** the running River reads it at every dictation. For tests set `RIVER_WORDS` (`hypr.rs`).
 - `B` below is `~/.claude/jobs/3118331b/tmp/chem`.
 
+## NEXT: go live and push (the three jobs of 2026-12-31 are built and committed, neither pushed nor live)
+- **Show the user the pictures first**, then on their yes: in `~/.config` `git merge --ff-only meander`, push `main` there and here. `github.com` is blocked by the user's
+  own Focus mode (`focus-block`, in `/etc/hosts`): they end it, don't work around it.
+- **Going live** (ask): `cargo build --release && systemctl --user restart river` here, and a shell restart after the merge. Either half works with the old other half.
+- **Esc while the text is on its way:** the end that a cancel causes carries `"cancelled":true` (`update` in `main.rs`); `riverModel.ts` keeps it and `parting` reads it.
+  Lab: `drive.py feed` 30 of 30 (with a new check for this), `safety` 7 of 7; `pill.py esc` and `pill.py sent` filmed in the lab's shell: rust and drawn back, against poured out.
+- **README pictures:** `docs/pill-*.svg` here, `.github/assets/river.svg` there. Both take the pill's shapes from the shell's own `meanderModel.ts`, through
+  `.github/readme/pill.mjs` in hypr-dotfiles, so `figures.py` needs that repository (`DOTFILES`). The large one moves, and stands still with reduced motion.
+- **Open:** hypr-dotfiles still says River "isn't public yet" (`river.svg`, `missing.svg`, their alt texts), but this repository is public. Ask before changing it.
+- `.impeccable/review/` (2.7 MB of website screenshots) was left out of the commit.
+
+## Meander, the new pill (live since 2026-12-31, 17:32)
+The user dislikes the live pill ("underwhelming") and chose **Meander** from two prototypes; they called it "absolutely perfect", so **the prototype
+is the spec**: don't redesign it. They like the website: leave it alone.
+- **Built:** commit `569cc26` on branch `meander` of `~/.config`, worktree `~/Projects/config-meander`. Merged into `main` there and live, on the user's yes. Not pushed.
+  Code: `ags/widget/river/` (`meanderModel.ts` moves it, `Water.ts` draws it, `River.tsx` is window, clock and place). `src` here didn't change.
+- **Video from the lab:** `preview/meander.mp4` (hold, Deepgram, note, press again, say nothing, Esc). Lab: `lab/pill.py`.
+- **Back to the old pill:** in `~/.config`, `git revert 569cc26`, `hyprctl reload`, Super+Shift+R.
+- **Same as the prototype:** `node prototype/directions/tools/same.mjs` compares every drawn point (22449 frames, all situations, three alignments, reduced motion): no difference.
+  One addition: after Esc in hands-free the ring goes with the water. The icons are the shell's own.
+- **CPU** (lab, scale 1.5, shell plus Hyprland, % of a core; noisy, about 5 points; the lab's idle itself went from 27 to 4 between runs):
+
+  | | live pill | Meander |
+  |---|---|---|
+  | speaking | 38-42 | 39-44 |
+  | Deepgram and the time | 41-42 | 48 |
+  | silence | 29-31 | 22 |
+
+  In silence it draws 30 frames a second, for a note at rest none. Letters drawn once and reused cost the same as text and were blurrier: not used.
+  All shapes on one cairo surface: the same cost. **No shader was built:** a flat rectangle at 60 fps against the whole drawing says it could save about 10 points while
+  speaking (the shapes) and perhaps some of the path writing; an estimate, not a measurement.
+- Lab: don't run `hyprctl reload` in it. That turns its hidden output on again and `grim` hangs.
+
 ### Capital "The" in the middle of a sentence (live since 2026-12-30, 21:11)
 - The user reported "a certain capital The" when dictating. The engines begin every text with a capital, also when a sentence is continued. `Field::fit` in `typing.rs` now
   lowercases 40 common words after a letter, comma or semicolon on the same line. Names keep theirs, and "A" does too (a grade, a vitamin).
@@ -236,4 +269,4 @@ In the keyring: `secret-tool lookup service river engine <assemblyai|deepgram>`.
 
 ## Don't
 - Auto mode blocked running a downloaded noise-filter binary (DeepFilterNet); don't retry it without the user's OK.
-- `bench/recordings` is the user's voice: git-ignored, never commit it. River has its own private repo: `aaraadhyahaha/river` on GitHub (since 2026-12-30).
+- `bench/recordings` is the user's voice: git-ignored, never commit it. River has its own repo, `aaraadhyahaha/river` on GitHub, since 2026-12-30. It is public.

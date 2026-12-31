@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>River: two new directions for the pill</title>
+<link rel="stylesheet" href="page.css">
+<main>
+  <header>
+    <div class="group" id="tabs" role="group" aria-label="Which indicator"></div>
+    <p id="idea"></p>
+  </header>
+
+  <figure>
+    <div id="desk">
+      <div id="world">
+        <div id="wall"></div>
+        <div id="wins"></div>
+        <div id="island"><div id="blurs"></div><canvas id="real"></canvas></div>
+      </div>
+    </div>
+    <figcaption>Real size: 1 px here is 1 logical px on your screen.</figcaption>
+  </figure>
+
+  <div class="row">
+    <button id="talk" class="main">Hold to talk</button>
+    <button id="esc">Cancel (Esc)</button>
+    <span class="group" id="bg" role="group" aria-label="Background"><button data-v="dark">Dark</button><button data-v="light">Light</button></span>
+    <label><input type="checkbox" id="slow"> Slow motion (4&times;)</label>
+    <label><input type="checkbox" id="reduced"> Reduced motion</label>
+    <span class="grow"></span>
+    <button id="mic" aria-pressed="false">Use my microphone</button>
+  </div>
+  <p class="hint">Hold <kbd>Space</kbd> to talk, or tap it for hands-free and tap again to finish. <kbd>Esc</kbd> cancels. <kbd>1</kbd> to <kbd>4</kbd> switch. <span id="micnote" role="status">Without the microphone it follows your bench recordings, fan included.</span></p>
+
+  <div class="row plays" id="plays"></div>
+
+  <figure>
+    <canvas id="zoom"></canvas>
+    <figcaption id="zoomnote"></figcaption>
+  </figure>
+</main>
+<script src="../voices.js"></script>
+<script src="../model.js"></script>
+<script src="../scenes.js"></script>
+<script src="lib.js"></script>
+<script src="meander.js"></script>
+<script src="press.js"></script>
+<script src="current.js"></script>
+<script src="engine.js"></script>
+<script src="page.js"></script>
+</html>

@@ -164,6 +164,8 @@ impl River {
     /// Tells the pill about the newest dictation.
     fn update(&self) {
         self.pill.send(match self.all.back() {
+            // `cancel` sets this to the newest one: no text comes from it
+            None if self.cancelled.load(SeqCst) == self.last_id => json!({"t": "end", "cancelled": true}),
             None => json!({"t": "end"}),
             Some(d) if d.stopped && d.phase != Phase::Waiting => json!({"t": "stop", "words": d.words}),
             Some(d) if d.phase != Phase::Waiting => json!({"t": "listen", "ms": d.down.elapsed().as_millis() as u64, "hands": d.hands_free, "backup": d.backup, "muted": d.muted}),

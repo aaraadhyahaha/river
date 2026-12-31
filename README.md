@@ -141,7 +141,7 @@ After changing the code, run `cargo build --release && systemctl --user restart 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/pill-dark.svg">
-  <img src="docs/pill-light.svg" width="100%" alt="The pill's states: a white line that swells with your voice while listening; the same with the time when hands-free; the name Deepgram when the backup has taken over; the note The mic is muted; and the note You switched windows. Text copied.">
+  <img src="docs/pill-light.svg" width="100%" alt="The pill's states, each a short stretch of river. Listening: a white line winds with your voice, over coloured courses that show where it was a moment ago. Hands-free: a ring at its source, and the time riding on the water. On the backup: the line turns ochre and carries the name Deepgram. The text on its way: the water runs straight. Notes in a still pool: You switched windows. Text copied, over a white line, and The mic is muted, over a broken red one. Esc: the river turns rust and draws back.">
 </picture>
 
 The pill shows that River is listening and tells you when something needs attention. Clicks pass through it, and it moves out of the way of your cursor. It isn't in this repository: it belongs to the AGS shell in [hypr-dotfiles](https://github.com/aaraadhyahaha/hypr-dotfiles/tree/main/ags/widget/river).

@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "river minus",
+        "createdAt": "2026-12-31T03:15:11.973Z",
+        "reason": "Claude, not user-confirmed: one-glyph fallback for superscript minus (U+207B), which Alegreya and Alegreya Sans lack; needed for Cr2O7 2- and 10^-10"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "sf pro text",
+        "createdAt": "2026-12-31T11:25:08.140Z",
+        "reason": "Claude, not user-confirmed: DESIGN.md covers the website; the pill prototypes use the desktop shell's own font, as prototype/style.css already does"
+      }
+    ]
+  }
+}

@@ -149,7 +149,7 @@ def edge():
 def feed():
     sh = shell(); r = river(); wins = {n: app(n) for n in ["kitty", "chrome", "electron"]}; a, text = wins["electron"]; focus(a); keys().wait(); told = notes()
     m = since(sh); speak(); ms, _ = m.first(lambda x: x["t"] == "start"); check("start soon after the key", ms is not None and ms < 100, ms, "ms")
-    check("start, listen, stop, wait, end", m.steps() == ["start", "listen", "stop", "wait", "end"], m.steps(), [(ms, {k: v for k, v in x.items() if k != "t"}) for ms, x in m.all("listen", "stop", "wait", "end")])
+    check("start, listen, stop, wait, end", m.steps() == ["start", "listen", "stop", "wait", "end"] and "cancelled" not in m.all("end")[0][1], m.steps(), [(ms, {k: v for k, v in x.items() if k != "t"}) for ms, x in m.all("listen", "stop", "wait", "end")])
     tail = m.all("wait")[0][0] - m.all("stop")[0][0]; check("stop at the release, wait knows of the words", 0 <= tail < 300 and m.all("wait")[-1][1]["words"] is True, tail, "ms")
     check("the release says that words were heard already", m.all("stop")[0][1].get("words") is True, m.all("stop")[0][1])
     lv = m.all("level"); db = [x["db"] if x["db"] is not None else -99 for _, x in lv]; rate = (len(lv) - 1) / (lv[-1][0] - lv[0][0]) * 1000; gaps = sorted(y[0] - x[0] for x, y in zip(lv, lv[1:]))
@@ -163,7 +163,7 @@ def feed():
     for n, (w, t) in wins.items():
         focus(w); x, y = caret(n, w, t()); m = since(sh); keys("-P", "Alt_R", "-s", 60, "-p", "Alt_R").wait(); hands, _ = m.first(lambda x: x.get("hands")); time.sleep(.5); esc = since(sh); keys("-k", "Escape").wait(); end, _ = esc.first(lambda x: x["t"] == "end")
         got = [x["caret"] for _, x in m.all("place")]; c = got[0] or [-1] * 4; check(n + ": caret after the text", abs(c[0] - x) < 5 and abs(c[1] - y) < 8 and got.count(got[0]) == len(got), c, "expected", (round(x), round(y)), repr(t()))
-        check(n + ": a tap is hands-free, Esc ends at once", hands is not None and end is not None and end < 100 and esc.steps() == ["end"], hands, end, "ms", esc.steps())
+        check(n + ": a tap is hands-free, Esc ends at once", hands is not None and end is not None and end < 100 and esc.steps() == ["end"] and esc.all("end")[0][1].get("cancelled") is True, hands, end, "ms", esc.all("end"))
     keys("-P", "Alt_R", "-s", 60, "-p", "Alt_R").wait(); time.sleep(1); m = since(sh); keys("-P", "Alt_R", "-s", 400, "-p", "Alt_R").wait(); ms, _ = m.first(lambda x: x["t"] == "stop"); wait(lambda: m.all("end"), 8); check("the second tap is answered as the key goes down", ms is not None and ms < 100 and len(m.all("stop")) == 1, ms, "ms", m.steps()); time.sleep(3)
     m = since(sh); keys("-P", "Alt_R", "-s", 1200, "-p", "Alt_R").wait(); wait(lambda: m.all("end"), 8); time.sleep(3); ms, _ = m.first(lambda x: x.get("muted"))
     check("muted: said while listening and once at the end", ms is not None and 250 < ms < 600 and m.notes() == [("mic_off", "The mic is muted")] and "empty" not in m.all("note")[0][1] and m.steps()[-1] == "end" and "wait" not in m.steps(), ms, "ms", m.steps(), m.notes(), [x["db"] for _, x in m.all("level")][:3])
@@ -178,6 +178,8 @@ def feed():
     b = new_window(["google-chrome-stable", f"--user-data-dir={tmp}/plain", "--no-first-run", "--no-default-browser-check", "--password-store=basic", f"--app=file://{plain}"], "PLAIN"); time.sleep(.8); focus(b); m = since(sh); speak()
     check("no text field: a note, text copied", m.notes() == [("content_paste", "No text field here. Text copied")] and "latency" in clip().lower() and notes() == told, m.steps(), m.notes(), m.all("place")[0][1])
     focus(wins["chrome"][0])
+    typed = wins["chrome"][1]; before = typed(); m = since(sh); k = keys("-P", "Alt_R", "-s", 2250, "-p", "Alt_R"); time.sleep(.1); p = play(SHORT); k.wait(); wait(lambda: m.all("wait"), 2); keys("-k", "Escape").wait(); p.wait(); wait(lambda: m.all("end"), 3); time.sleep(1.5)
+    check("Esc while the text is on its way: cancelled, nothing typed", m.steps() == ["start", "listen", "stop", "wait", "end"] and m.all("end")[0][1].get("cancelled") is True and typed() == before, m.steps(), m.all("end"), repr(typed()[len(before):]))
     m = since(sh); n = count(); k = keys("-P", "Alt_R", "-s", 1300, "-p", "Alt_R"); time.sleep(.1); p = play(SHORT); k.wait(); p.wait(); settled(n); wait(lambda: m.all("end"), 8); tail = m.all("wait")[0][0] - m.all("stop")[0][0]; check("released in the middle of a word: the whole tail", 180 < tail < 300, tail, "ms")
     m = since(sh); speak(secs=2.6); tail = m.all("wait")[0][0] - m.all("stop")[0][0]; check("released after a pause: no tail", tail < 60, tail, "ms")
     use = []

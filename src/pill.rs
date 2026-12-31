@@ -7,7 +7,7 @@
 //!                                                      `words`: some were heard already
 //!   {"t":"wait","backup":false,"words":true}           the audio has ended, the text is on its way. `words`: some were heard
 //!                                                      so far. It comes again when that or `backup` changes
-//!   {"t":"end"}                                        no dictation is going on any more
+//!   {"t":"end"}                                        no dictation is going on any more. With "cancelled":true: Esc ended it
 //!   {"t":"level","db":-31.5}                           20 ms of audio; null is digital silence
 //!   {"t":"place","screen":[w,h],"win":[x,y,w,h],"caret":[x,y,w,h],"pointer":[x,y]}   win and caret can be null
 //!   {"t":"note","icon":"lock","text":"...","alert":false}   said once. With "empty":true: nothing was said

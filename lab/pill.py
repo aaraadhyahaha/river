@@ -23,6 +23,8 @@ SCENES = {
     "silent": lambda s: (place(), start(), voice(s, True)),
     "backup": lambda s: (place(), start(ms=74000, hands=True, backup=True), voice(s)),
     "wait": lambda s: (place(), wait()), "late": lambda s: (place(), wait(True, True)),
+    "esc": lambda s: (place(), wait(), time.sleep(.25), send("end", cancelled=True)),
+    "sent": lambda s: (place(), wait(), time.sleep(.25), send("end")),
     "muted": lambda s: (place(), start(muted=True)),
     "switched": lambda s: (place(), send("start"), note("content_paste", "You switched windows. Text copied")),
     "password": lambda s: (place(), send("start"), note("lock", "River doesn't type passwords")),
