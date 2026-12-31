@@ -11,15 +11,14 @@ Open: chemistry in the user's own voice, and more of their terms, when they send
 - **`words.txt` is live the moment it is saved:** the running River reads it at every dictation. For tests set `RIVER_WORDS` (`hypr.rs`).
 - `B` below is `~/.claude/jobs/3118331b/tmp/chem`.
 
-## NEXT: go live and push (the three jobs of 2026-12-31 are built and committed, neither pushed nor live)
-- **Show the user the pictures first**, then on their yes: in `~/.config` `git merge --ff-only meander`, push `main` there and here. `github.com` is blocked by the user's
-  own Focus mode (`focus-block`, in `/etc/hosts`): they end it, don't work around it.
-- **Going live** (ask): `cargo build --release && systemctl --user restart river` here, and a shell restart after the merge. Either half works with the old other half.
+## The Esc fix and the README pictures (live since 2026-12-31, 18:23)
+- **Pushing:** the user approved it for both repos on 2026-12-31. `github.com` is blocked by their own Focus mode (`focus-block`, in `/etc/hosts`): don't work around it.
+  If `git status -sb` in either repo still says "ahead", run `git push origin main` there once Focus is off.
 - **Esc while the text is on its way:** the end that a cancel causes carries `"cancelled":true` (`update` in `main.rs`); `riverModel.ts` keeps it and `parting` reads it.
   Lab: `drive.py feed` 30 of 30 (with a new check for this), `safety` 7 of 7; `pill.py esc` and `pill.py sent` filmed in the lab's shell: rust and drawn back, against poured out.
 - **README pictures:** `docs/pill-*.svg` here, `.github/assets/river.svg` there. Both take the pill's shapes from the shell's own `meanderModel.ts`, through
   `.github/readme/pill.mjs` in hypr-dotfiles, so `figures.py` needs that repository (`DOTFILES`). The large one moves, and stands still with reduced motion.
-- **Open:** hypr-dotfiles still says River "isn't public yet" (`river.svg`, `missing.svg`, their alt texts), but this repository is public. Ask before changing it.
+- hypr-dotfiles said River wasn't public; its pictures and alt texts now name this repository, and the picture of River links to it.
 - `.impeccable/review/` (2.7 MB of website screenshots) was left out of the commit.
 
 ## Meander, the new pill (live since 2026-12-31, 17:32)
