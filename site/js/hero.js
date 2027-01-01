@@ -75,7 +75,7 @@
     const t = (now - t0) / 1000
     if (mode === "hold" || mode === "hands") {
       grow(t)
-      pill.draw(now, R.level(t, words))
+      pill.level(R.level(t, words))
       if (mode === "hands") pill.seconds(t)
       if (auto && t > words[words.length - 1].b + 0.3) release()
     }
@@ -104,7 +104,7 @@
     done.textContent = draft.textContent = ""
     mode = "hold"
     typed.classList.add("busy")
-    pill.clear(); pill.listen({}); pill.up()
+    pill.press(); pill.listen()
     escKey.disabled = false
     label.textContent = "Let go to type"
     status.textContent = auto ? "Playing itself once. Then it's your turn." : "Listening. Let go to type it."
@@ -149,7 +149,7 @@
       said.push(s); k += s[0].split(" ").length
     }
     draft.textContent = said.map((s) => s[0]).join(" ")
-    pill.listen({ waiting: true })
+    pill.wait()
     timer = setTimeout(() => commit(said, why), RELEASE)
   }
 
@@ -157,7 +157,7 @@
     mode = "idle"
     typed.classList.remove("busy")
     draft.textContent = ""
-    pill.up(false)
+    pill.leave(said.length ? "done" : "empty")
     escKey.disabled = true
     const byAuto = auto
     auto = false
@@ -189,7 +189,7 @@
     mode = "idle"; released = 0
     typed.classList.remove("busy")
     draft.textContent = done.textContent = ""
-    pill.up(false)
+    pill.leave("cancel")
     talk.classList.remove("down")
     escKey.disabled = true
     label.textContent = "Hold to talk"

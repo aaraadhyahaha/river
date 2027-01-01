@@ -11,6 +11,15 @@ Open: chemistry in the user's own voice, and more of their terms, when they send
 - **`words.txt` is live the moment it is saved:** the running River reads it at every dictation. For tests set `RIVER_WORDS` (`hypr.rs`).
 - `B` below is `~/.claude/jobs/3118331b/tmp/chem`.
 
+## The website's pill and words, and a smooth README pill (2027-01-01, live)
+The user: the words in "Say it, see it" appear badly, the site still shows the old pill, the README's large pill is jittery.
+- **Words:** the flying copies took `getComputedStyle().font`, which is empty here, so they flew at body size and snapped to three times that. Now each word surfaces in its
+  place, at its size, where its swelling passes (`site/js/say.js`).
+- **Pill:** `site/js/pill.js` is the prototype's Meander; 5880 frames, every canvas call the same. All places use it, with the real icons; it fades to its new place, as in the shell.
+  `site/fonts/figures.woff2`: digits of one width for the canvas.
+- **README:** the large pill had a shape every 100 ms with straight lines between: up to 14 px off. Now every 20 ms, slightly rounded off in time (`evened`), and in a picture of its own
+  (`docs/flow-*.svg`): headless Firefox spent 368% of a core on the old one, 88% on the two new ones. This needs the changed `.github/readme/pill.mjs` in hypr-dotfiles.
+
 ## The Esc fix and the README pictures (live since 2026-12-31, 18:23)
 - **Esc while the text is on its way:** the end that a cancel causes carries `"cancelled":true` (`update` in `main.rs`); `riverModel.ts` keeps it and `parting` reads it.
   Lab: `drive.py feed` 30 of 30 (with a new check for this), `safety` 7 of 7; `pill.py esc` and `pill.py sent` filmed in the lab's shell: rust and drawn back, against poured out.

@@ -69,13 +69,7 @@
     "purpose": "What River types."
    }
   },
-  "shadows": [
-   {
-    "name": "pill",
-    "value": "inset 0 0 0 1px rgba(255,255,255,.18), 0 6px 18px -6px rgba(3,12,11,.45)",
-    "purpose": "River's own indicator only."
-   }
-  ],
+  "shadows": [],
   "motion": [
    {
     "name": "arrive",
@@ -84,8 +78,8 @@
    },
    {
     "name": "pill-in",
-    "value": "160ms cubic-bezier(.32, .72, 0, 1)",
-    "purpose": "The pill rising."
+    "value": "160ms cubic-bezier(.32, .72, 0, 1), out in 90ms",
+    "purpose": "The pill coming back at its new place after a cursor reached it."
    },
    {
     "name": "release-to-text",
@@ -131,7 +125,7 @@
    "refersTo": "pill",
    "description": "River's own indicator, showing a message.",
    "html": "<div class=\"ds-pill\">The mic is muted</div>",
-   "css": ".ds-pill{display:flex;align-items:center;justify-content:center;width:max-content;min-width:168px;height:34px;padding:0 15px;border-radius:17px;background:#27262d;color:#fff;font:500 14px/1 'Alegreya Sans',sans-serif;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 6px 18px -6px rgba(3,12,11,.45)}"
+   "css": ".ds-pill{display:flex;align-items:center;justify-content:center;width:max-content;height:38px;padding:0 28px;border-radius:16px;background:rgba(16,33,31,.9);border:1px solid rgba(243,241,232,.15);color:#fff;font:500 14.5px/1 'Alegreya Sans',sans-serif}"
   },
   {
    "name": "Link",
@@ -149,7 +143,7 @@
    "Old courses as wide opaque ribbons that lie edge to edge and fade out where they rejoin.",
    "Alegreya italic names things on the map; Alegreya Sans explains them.",
    "Controls are keycaps and buoys drawn in the map's own line. River's dark pill is the only dark chip.",
-   "Flat: no gradients as fills, no glass, one shadow (the pill's)."
+   "Flat: no gradients as fills, no glass, no shadows."
   ],
   "rules": [
    {

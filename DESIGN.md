@@ -26,7 +26,7 @@ colors:
   soft-light: "#3f5853"
   river-light: "#0f4b4b"
   main-light: "#1d7a70"
-  pill: "#27262d"
+  pill: "#10211f"
 typography:
   display:
     fontFamily: "Alegreya, serif"
@@ -64,7 +64,6 @@ rounded:
   field: "5px"
   cap: "10px"
   panel: "12px"
-  pill: "17px"
   buoy: "999px"
 spacing:
   xs: "8px"
@@ -95,9 +94,7 @@ components:
   pill:
     backgroundColor: "{colors.pill}"
     textColor: "#ffffff"
-    rounded: "{rounded.pill}"
-    padding: "0 15px"
-    height: "34px"
+    height: "44px"
 ---
 
 # Design System: River showcase site
@@ -118,7 +115,7 @@ round twice in a row and the page does not turn into wallpaper.
 - Old courses as wide opaque ribbons that lie edge to edge and fade out where they rejoin.
 - Alegreya italic names things on the map; Alegreya Sans explains them.
 - Controls are keycaps and buoys drawn in the map's own line. River's dark pill is the only dark chip.
-- Flat: no gradients as fills, no glass, one shadow (the pill's).
+- Flat: no gradients as fills, no glass, no shadows.
 
 ## Colors
 
@@ -183,11 +180,8 @@ beside its notes. Below 900px the route is one column and its two inner gaps shr
 ## Elevation & Depth
 
 Flat. Depth is order of drawing: older courses under newer, all of them under the stem, and the stem's bank of
-ground colour separating it from what it crosses. The one shadow belongs to River's pill, which floats over the
-desktop in real life.
-
-### Shadow Vocabulary
-- **Pill** (`inset 0 0 0 1px rgba(255,255,255,.18), 0 6px 18px -6px rgba(3,12,11,.45)`).
+ground colour separating it from what it crosses. There are no
+shadows: River's pill, which floats over the desktop, has a dark bank and a hairline rim instead.
 
 ## Shapes
 
@@ -206,8 +200,10 @@ key inverts to ink while held.
 A choice among a few. A ring bead on the left; selected, the whole buoy inverts to ink.
 
 ### Pill (`.pill`)
-River's own indicator, after `prototype/pill.js`: voice drawn right to left, then time, engine name or a message.
-Rises 8px and fades in over 160ms, leaves in 90ms.
+River's own indicator, drawn on a canvas by `js/pill.js` with the code of `prototype/directions/meander.js`: a short
+stretch of river. The white stem is the voice, the colours are where it was a moment ago; time and engine name ride on
+the water, a message lies in a still pool. It pours out when the text is typed, and turns rust and draws back on Esc.
+It fades to its new place when a cursor comes; it never slides. Its look is the shell's: don't restyle it here.
 
 ### Station
 A ring on the stem with a title and a short paragraph beside it; fills with `main` once scrolled past.
@@ -217,7 +213,8 @@ Ink with a 2px `main` underline. The closing link is set in Alegreya with a draw
 
 ### Motion
 One authored moment: a held key sends the voice down the meanders into the text. Elsewhere motion shows cause and
-effect (a gate drops, a chunk crosses the water and lands as notation). Release to text is a plain 230ms timer with
+effect (a gate drops, the voice runs down the water and each word surfaces as notation where it
+passes, at its own size). Release to text is a plain 230ms timer with
 no easing. A swelling travels down the margin with the scroll, growing out of the line after the first screen. Its core is the voice's colour, `--voice`: `#7fc4b5` in the dark theme, a brighter `#56c3b1` in the light one, where `--main` is too close to the river. Frame
 loops run only in view. With reduced motion every demo reaches the same end state without travel.
 

@@ -1,4 +1,4 @@
-"""Draws the README's figures, each for GitHub's dark and light theme:  python docs/draw/figures.py FONT_DIR docs
+"""Draws the README's figures, each for GitHub's dark and light theme:  python docs/draw/figures.py FONT_DIR docs [FIGURE...]
 
 Needs numpy, fonttools and uharfbuzz. FONT_DIR holds the files named in FACES (ink.py): Alegreya, Alegreya Sans and
 Material Symbols Rounded, all from Google Fonts. The text becomes outlines, so readers need no fonts.
@@ -218,6 +218,30 @@ def shapes(q, k, step=1):
     for f in q["water"]: yield soft(f["points"], k, step), hexed(f["colour"]), 1, ""
     for p in q["stem"]["parts"]: yield soft(p, k, step), hexed((q["stem"]["turn"] or q["stem"])["colour"]), 1, ""
 
+def evened(loop, ms=20, apart=20):
+    """The loop's shapes with every point's way through time rounded off a little, all the way round: the voice begins its
+    syllables with a jolt, and at this size that shows."""
+    parts = lambda q: [q["bank"], *(f["points"] for f in q["water"]), *q["stem"]["parts"]]
+    P = np.array([[p for s in parts(q) for p in s] for q in loop]); f = np.fft.rfftfreq(len(P), apart)
+    P = np.fft.irfft(np.fft.rfft(P, axis=0) * np.exp(-2 * (np.pi * f * ms) ** 2)[:, None, None], len(P), axis=0)
+    for q, pts in zip(loop, P):
+        ends = np.cumsum([len(s) for s in parts(q)])[:-1]; bank, *rest = (s.tolist() for s in np.split(pts, ends)); k = len(q["water"])
+        yield q | dict(bank=bank, water=[w | dict(points=s) for w, s in zip(q["water"], rest)], stem=q["stem"] | dict(parts=rest[k:]))
+
+def flow(T):
+    """The large pill, running: every outline goes through its shapes and comes back to the first. It is a picture of its
+    own, because a browser draws all of a moving picture again for every frame."""
+    k = 2.6; frames = [list(shapes(q, k, 2)) for q in evened(scenes()["loop"])]; out = []
+    def large(moving):
+        return "".join(f'<path d="{d}" fill="{c}" fill-opacity="{o:.2f}" {more}>' + (f'<animate attributeName="d" dur="3.2s" repeatCount="indefinite" values="{";".join(f[i][0] for f in frames + frames[:1])}"/>' if moving else "") + "</path>"
+                       for i, (d, c, o, more) in enumerate(frames[0]))
+    out.append(f'<g transform="translate({n(104.5 * k)} {n(62 + 22 * k)}) scale({1 / FINE})"><g class="run">{large(True)}</g><g class="still">{large(False)}</g></g>')
+    X = 588
+    out.append(text(X, 44, "Listening", 30, "waterbold", T["ink"]))
+    for i, l in enumerate(("The white line is your voice.", "The colours are where it was", "a moment ago.")): out.append(text(X, 72 + 22 * i, l, 18, "sans", T["soft"]))
+    return svg(W, 130, "The pill while it listens: a river that winds with your voice", "".join(out),
+               ".still{display:none}@media(prefers-reduced-motion:reduce){.run{display:none}.still{display:inline}}")
+
 def pill(T):
     S = scenes(); out = []; clips = []; cw = 306
     def at(x, y, q, k=1.0):
@@ -237,23 +261,12 @@ def pill(T):
             x, y = t["x"], t["y"]
             out.append(text(x + 7, y + 3.4, t["icon"], 17, "symbol", RUST if t["alert"] else "#fff", "middle") + text(x + 24, y + .3, t["text"], 14.5, "medium", "#fff"))
         out.append("</g>")
-    # the large one runs: every outline goes through its shapes and comes back to the first
-    k = 2.6; loop = S["loop"]; frames = [list(shapes(q, k, 2)) for q in loop]; x0 = 104.5 * k
-    def large(moving):
-        return "".join(f'<path d="{d}" fill="{c}" fill-opacity="{o:.2f}" {more}>' + (f'<animate attributeName="d" dur="3.2s" repeatCount="indefinite" values="{";".join(f[i][0] for f in frames + frames[:1])}"/>' if moving else "") + "</path>"
-                       for i, (d, c, o, more) in enumerate(frames[0]))
-    big = f'<g transform="translate({n(x0)} {n(62 + 22 * k)}) scale({1 / FINE})">'
-    out.append(f'{big}<g class="run">{large(True)}</g><g class="still">{large(False)}</g></g>')
-    X = 588
-    out.append(text(X, 44, "Listening", 30, "waterbold", T["ink"]))
-    for i, l in enumerate(("The white line is your voice.", "The colours are where it was", "a moment ago.")): out.append(text(X, 72 + 22 * i, l, 18, "sans", T["soft"]))
     rows = [[("hands", "Hands-free, with the time"), ("backup", "The backup has taken over"), ("wait", "The text is on its way")],
             [("copied", "Where your words went"), ("muted", "Something needs you"), ("cancel", "Esc: it draws back")]]
     for r, row in enumerate(rows):
         for c, (name, says) in enumerate(row):
-            y = 176 + r * 104; at(c * cw, y, S[name]); out.append(text(c * cw + 6, y + 48, says, 18, "sans", T["soft"]))
-    return svg(W, 338, "The pill: listening, hands-free, on the backup, sending, text copied, mic muted, cancelled", "".join(out),
-               ".still{display:none}@media(prefers-reduced-motion:reduce){.run{display:none}.still{display:inline}}")
+            y = 46 + r * 104; at(c * cw, y, S[name]); out.append(text(c * cw + 6, y + 48, says, 18, "sans", T["soft"]))
+    return svg(W, 208, "The pill: hands-free, on the backup, sending, text copied, mic muted, cancelled", "".join(out))
 
 # ---------------------------------------------------------------- release to text
 def timing(T):
@@ -340,9 +353,9 @@ def notation(T):
         out.append(f'<path d="{speech(0, end, y, 9, 2.4, seed=30 + i)}" fill="{T["main"]}"/>' + line(end, y, x1 + 3, y, T["main"], 2.4) + caret(x1 + 6, y - 36, 34, T["ink"]))
     return svg(W, 508, "Spoken maths and chemistry, and the notation River types for it", "".join(out))
 
-FIGS = dict(hero=hero, gestures=gestures, route=route, delta=delta, pill=pill, timing=timing, accuracy=accuracy, notation=notation)
+FIGS = dict(hero=hero, gestures=gestures, route=route, delta=delta, flow=flow, pill=pill, timing=timing, accuracy=accuracy, notation=notation)
 def make(job):
     f, t = job; (OUT / f"{f}-{t}.svg").write_text(FIGS[f](THEMES[t]))
 if __name__ == "__main__":
-    OUT.mkdir(parents=True, exist_ok=True)
-    with ProcessPoolExecutor(4) as ex: list(ex.map(make, [(f, t) for f in FIGS for t in THEMES]))
+    OUT.mkdir(parents=True, exist_ok=True); only = sys.argv[3:] or FIGS
+    with ProcessPoolExecutor(4) as ex: list(ex.map(make, [(f, t) for f in only for t in THEMES]))

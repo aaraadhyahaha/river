@@ -12,7 +12,7 @@
 
   const loop = R.loop(screen, (now) => {
     if (!talking) return false
-    pill.draw(now, R.level((now - t0) / 1000, words))
+    pill.level(R.level((now - t0) / 1000, words))
   })
 
   const focus = (name) => Object.entries(wins).forEach(([k, w]) => w.classList.toggle("focus", k === name))
@@ -23,7 +23,7 @@
   function reset() {
     talking = running = false
     done.textContent = draft.textContent = ""
-    pill.up(false)
+    pill.leave("note")
     screen.classList.remove("locked", "escaping")
     clipboard.textContent = "to the clipboard"
     mouth("none")
@@ -37,9 +37,9 @@
 
   const listen = () => {
     words = R.speak(WORDS, 0.05); t0 = performance.now(); talking = true
-    pill.clear(); pill.listen({}); pill.up(); loop.start()
+    pill.press(); pill.listen(); loop.start()
   }
-  const note = (text, icon) => { talking = false; pill.note(text, icon); pill.up() }
+  const note = (text, icon) => { talking = false; pill.note(text, icon) }
 
   /** speak the first n words into the draft (or nowhere); false if another run took over */
   async function speak(me, n, show) {
@@ -58,15 +58,15 @@
     async text(me) {
       listen(); tell("Listening in Notes.")
       if (!(await speak(me, WORDS.length, true))) return
-      talking = false
+      talking = false; pill.wait()
       await sleep(230); if (me !== run) return
-      draft.textContent = ""; done.textContent = SENTENCE; pill.up(false)
+      draft.textContent = ""; done.textContent = SENTENCE; pill.leave()
       tell("Typed at your cursor.", "typed")
     },
     async password(me) {
       focus("signin")
       await sleep(350); if (me !== run) return
-      note("River doesn't type passwords", "stop")
+      note("River doesn't type passwords", "lock")
       tell("River won't start in a password field. It says: River doesn't type passwords.", "nothing")
     },
     async switch(me) {
@@ -75,7 +75,7 @@
       focus("photo"); tell("You moved to another window, still talking.")
       if (!(await speak(me, 3, false))) return
       draft.textContent = ""; copy(SENTENCE)
-      note("You switched windows. Text copied", "copy")
+      note("You switched windows. Text copied", "content_paste")
       tell("You switched windows. Text copied.", "copied")
     },
     async nofield(me) {
@@ -83,7 +83,7 @@
       listen(); tell("Listening, with no text field in focus.")
       if (!(await speak(me, WORDS.length, false))) return
       copy(SENTENCE)
-      note("No text field here. Text copied", "copy")
+      note("No text field here. Text copied", "content_paste")
       tell("No text field here. Text copied.", "copied")
     },
     async lock(me) {
@@ -94,7 +94,7 @@
       note("Stopped: the screen is locked", "lock")
       tell("Stopped: the screen is locked. The text is copied.", "copied")
       await sleep(3400); if (me !== run) return
-      screen.classList.remove("locked"); pill.up(false)
+      screen.classList.remove("locked"); pill.leave("note")
     },
     async esc(me) {
       listen(); tell("Listening in Notes.")
@@ -106,7 +106,7 @@
   function escape() {
     run++
     talking = running = false
-    draft.textContent = ""; pill.up(false)
+    draft.textContent = ""; pill.leave("cancel")
     screen.classList.add("escaping")
     setTimeout(() => screen.classList.remove("escaping"), 900)
     tell("Esc. Nothing is typed, nothing is copied, and there's no message.", "nothing")

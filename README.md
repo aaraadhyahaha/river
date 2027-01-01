@@ -140,8 +140,13 @@ After changing the code, run `cargo build --release && systemctl --user restart 
   src="docs/headings/status-pill-light.svg" alt="Status pill"></picture></h2>
 
 <picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/flow-dark.svg">
+  <img src="docs/flow-light.svg" width="100%" alt="The pill while it listens, a short stretch of river: a white line winds with your voice, over coloured courses that show where it was a moment ago.">
+</picture>
+
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/pill-dark.svg">
-  <img src="docs/pill-light.svg" width="100%" alt="The pill's states, each a short stretch of river. Listening: a white line winds with your voice, over coloured courses that show where it was a moment ago. Hands-free: a ring at its source, and the time riding on the water. On the backup: the line turns ochre and carries the name Deepgram. The text on its way: the water runs straight. Notes in a still pool: You switched windows. Text copied, over a white line, and The mic is muted, over a broken red one. Esc: the river turns rust and draws back.">
+  <img src="docs/pill-light.svg" width="100%" alt="The pill's other states. Hands-free: a ring at its source, and the time riding on the water. On the backup: the line turns ochre and carries the name Deepgram. The text on its way: the water runs straight. Notes in a still pool: You switched windows. Text copied, over a white line, and The mic is muted, over a broken red one. Esc: the river turns rust and draws back.">
 </picture>
 
 The pill shows that River is listening and tells you when something needs attention. Clicks pass through it, and it moves out of the way of your cursor. It isn't in this repository: it belongs to the AGS shell in [hypr-dotfiles](https://github.com/aaraadhyahaha/hypr-dotfiles/tree/main/ags/widget/river).

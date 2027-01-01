@@ -350,18 +350,18 @@
       <p class="lead">While River listens, a small pill sits on your screen. It was up 11 to 15 ms after the key press in the lab.</p>
     </div>
     <ul class="pills" id="pills">
-      <li><div class="pill up" data-state="listen" aria-hidden="true"></div><p>Listening</p></li>
-      <li><div class="pill up" data-state="hands" aria-hidden="true"></div><p>Hands-free, with the time</p></li>
-      <li><div class="pill up" data-state="backup" aria-hidden="true"></div><p>"Deepgram": the backup has taken over</p></li>
-      <li><div class="pill up" data-state="muted" aria-hidden="true"></div><p>"The mic is muted"</p></li>
-      <li><div class="pill up" data-state="switched" aria-hidden="true"></div><p>"You switched windows. Text copied"</p></li>
+      <li><div class="pill" data-state="listen" aria-hidden="true"></div><p>Listening</p></li>
+      <li><div class="pill" data-state="hands" aria-hidden="true"></div><p>Hands-free, with the time</p></li>
+      <li><div class="pill" data-state="backup" aria-hidden="true"></div><p>"Deepgram": the backup has taken over</p></li>
+      <li><div class="pill" data-state="muted" aria-hidden="true"></div><p>"The mic is muted"</p></li>
+      <li><div class="pill" data-state="switched" aria-hidden="true"></div><p>"You switched windows. Text copied"</p></li>
     </ul>
 
     <div class="dodge js-only" id="dodge">
       <div class="dodge-stage" id="dodge-stage">
         <p>It moves out of your cursor's way, and clicks go straight through it. It is sitting on a button now: go and press it.</p>
         <button type="button" class="key" id="under">Pressed <output id="under-count">0</output> times</button>
-        <div class="pill up" id="dodge-pill" aria-hidden="true"></div>
+        <div class="pill" id="dodge-pill" aria-hidden="true"></div>
         <svg class="cursor" id="fake-cursor" viewBox="0 0 20 28" width="20" height="28" aria-hidden="true"><path d="M2 2v20l5-5 4 9 4-2-4-8h7z"/></svg>
       </div>
       <button type="button" class="key" id="dodge-btn">Bring a cursor to it</button>
@@ -410,6 +410,7 @@
 
 <script src="js/meander.js" defer></script>
 <script src="js/core.js" defer></script>
+<script src="js/pill.js" defer></script>
 <script src="js/river.js" defer></script>
 <script src="js/hero.js" defer></script>
 <script src="js/speed.js" defer></script>

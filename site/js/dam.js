@@ -28,7 +28,7 @@
     talk.textContent = "Let go"
     fail.disabled = false
     cutLabel()
-    pill.clear(); pill.listen({}); pill.up()
+    pill.press(); pill.listen()
     say("River is listening.")
     loop.start()
   }
@@ -43,11 +43,11 @@
     cutLabel()
     if (down) {
       hadOutage = true; out = 0
-      if (state === "talking") { pill.note("Connection lost. Still listening", "net"); say("Connection lost. River is still listening.") }
+      if (state === "talking") { pill.note("Connection lost. Still listening", "wifi_off", true); say("Connection lost. River is still listening.") }
       else say("Network cut.")
     } else {
       if (state === "talking") pill.listen({ backup })
-      else if (state === "released") pill.listen({ backup, waiting: true })
+      else if (state === "released") pill.wait({ backup })
       say("Network back. River sends what it kept.")
     }
   }
@@ -58,8 +58,8 @@
     ts = Math.min(ts, words[words.length - 1].b + 0.2)
     talk.textContent = "Start talking"
     talk.disabled = true
-    if (down) { pill.listen({ waiting: true }); say("You let go. Without a network, River waits up to 10 s.") }
-    else pill.listen({ backup, waiting: true })
+    if (down) { pill.wait({ backup }); say("You let go. Without a network, River waits up to 10 s.") }
+    else pill.wait({ backup })
   }
 
   function finish() {
@@ -77,17 +77,17 @@
     const first = heardWords().map((w) => w.w).join(" ")
     draft.textContent = ""
     rest(true) // the network is still cut
-    pill.note("Connection lost. First part copied", "net"); pill.up()
+    pill.note("Connection lost. First part copied", "wifi_off", true)
     clip.hidden = false
     clip.lastElementChild.textContent = first || "(nothing had arrived yet)"
     say("Connection lost. First part copied.")
-    timer = setTimeout(() => pill.up(false), 4200)
+    timer = setTimeout(() => pill.leave("note"), 4200)
   }
 
   function rest(keepDown = false) {
     state = "idle"
     field.classList.remove("busy")
-    pill.up(false)
+    if (!keepDown) pill.leave()
     down = down && keepDown; cutLabel()
     talk.textContent = "Start talking"; talk.disabled = false
     fail.disabled = false
@@ -200,7 +200,7 @@
       if (state === "talking" && !down && ts > end + 2.5 && heard >= end) release()
       else if (state === "released" && !down && heard >= ts) finish()
     }
-    if (state !== "idle") pill.draw(now, state === "talking" ? R.level(ts, words) : 0)
+    if (state === "talking") pill.level(R.level(ts, words))
     // the gate slides, the pool fills and drains
     const g1 = down ? 1 : 0
     gate = R.calm ? g1 : gate + (g1 - gate) * Math.min(1, dt * 14)
@@ -216,7 +216,7 @@
     backup = true; fail.disabled = true
     server.textContent = "Deepgram"
     heard = 0; shownN = -1
-    pill.listen({ backup: true, waiting: state === "released" })
+    state === "released" ? pill.wait({ backup }) : pill.listen({ backup })
     say("AssemblyAI failed. Deepgram takes over, and River sends it what you already said.")
   }
 
