@@ -15,6 +15,20 @@ Open: chemistry in the user's own voice, and more of their terms, when they send
 - In `logo/`, drawn by a Sonnet subagent, approved by the user: `mark.svg` (symbol), `mark-small.svg` (32 px and below), `logo-dark.svg` and `logo-light.svg` (with the word).
 - The README's top and the site's bar use the symbol alone, because the title "River" stands right below. `site/mark.svg` and `site/icon.svg` are copies of `mark.svg` and `mark-small.svg`.
 
+## The Wi-Fi that dozes (live since 2027-01-02)
+- **The user:** dictations fail or go to Deepgram "most of the times", also after that morning's fix. Connections took about 3 s (0.6-0.9 s the days before), names weren't found.
+- **The cause, measured:** the laptop's Wi-Fi (ath10k, power saving on) sleeps between packets, and answers from far servers wait until it sends again. Connections to AssemblyAI, in turns:
+  left alone, median 1005 ms and 15 of 27 over 900 ms; with a byte to the router every 40 ms, median 158 ms and 0 of 27. It comes in spells; why it began that day isn't known.
+  Not the cause: `focus` (it happened with the block paused too).
+- **Made worse by River:** a lost name lookup is sent again after 5 s but River waited 2; one address at a time; 60 s of Deepgram after one failure; Esc didn't end a connection attempt.
+- **Fix:** `radio.rs` keeps the radio awake during a dictation, only on Wi-Fi. `first`, `lookup` and `reach` in `engine.rs`: another try every 400 ms beside the earlier ones, old addresses
+  when no answer comes. A second try with AssemblyAI while the user still speaks, and 20 s of Deepgram instead of 60. Connecting happens on the side, so Esc ends it at once.
+- **Wi-Fi power saving is off** for the home network since 2027-01-02, 11:14, on the user's yes. Connections left alone: 5 of 16 over 900 ms just before, 0 of 19 after, median 157 ms.
+  Back: `nmcli connection modify NAME 802-11-wireless.powersave 0`, then `nmcli connection up NAME`. On other networks it is still on, and there `radio.rs` does it.
+- **Tested with this build:** `cargo test` 25, `harden.py net|tap`, `drive.py feed|safety`, all passed.
+- **`lab/lossy.py RIVER`:** lines that lose packets, with stand-ins for names, TLS and both engines. 24 dictations each, before -> after: 10% lost: AssemblyAI 14 -> 24;
+  gaps of 1.5 s: 16 and two with nothing -> 23 or 24 (three runs), none with nothing, the slowest answer still 24 s; 30% lost: 16 -> 10 with nothing, still bad.
+
 ## The pill that never went away (fix live since 2027-01-02)
 - **What happened:** a server went silent during the TLS handshake. tungstenite's `client_tls` panics then ("TLS handshake not blocked"), the engine's thread died and the rest of
   River ran on: every dictation waited for an answer until Esc.

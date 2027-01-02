@@ -1,13 +1,13 @@
 //! Turns audio into text: AssemblyAI first, Deepgram when that fails. One thread takes the dictations in order.
 //! It keeps all audio of the current dictation, so either engine can start again from the last finished sentence.
 //! When the network is gone it keeps listening and trying for a while.
-use crate::{chem, clock};
+use crate::{chem, clock, radio};
 use serde_json::{Value, json};
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
 use std::os::fd::AsRawFd;
-use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
-use std::sync::{Arc, OnceLock, mpsc};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::SeqCst};
+use std::sync::{Arc, Mutex, OnceLock, mpsc};
 use std::time::{Duration, Instant};
 use tungstenite::client::IntoClientRequest;
 use tungstenite::{Message, WebSocket, stream::MaybeTlsStream};
@@ -26,8 +26,15 @@ const TELL: Duration = Duration::from_secs(4);
 const STEADY: Duration = Duration::from_secs(4);
 /// How much may wait inside a connection. More is kept back here, or its buffer fills up when the network stops, which ends it.
 const UNSENT: u32 = 16_000;
-/// The system's own name lookup can take half a minute on a dead network.
-const LOOKUP: Duration = Duration::from_secs(2);
+/// A lost packet is sent again after 1 s when connecting, and only after 5 s when looking up a name. So River doesn't wait
+/// for that: it tries once more after this long, beside the tries before, and takes the first that gets through.
+const AGAIN: Duration = Duration::from_millis(400);
+/// When none got through in this time, the server or the network is gone.
+const REACH: Duration = Duration::from_secs(4);
+/// How long to wait for a new answer to a name lookup when there is an old one.
+const LOOKUP: Duration = Duration::from_millis(250);
+/// The last answer for each server. A later answer replaces it also while River is already connecting.
+static KNOWN: Mutex<BTreeMap<String, Vec<SocketAddr>>> = Mutex::new(BTreeMap::new());
 /// How long to go on without any engine: while listening, and once the user waits for the text.
 const TRY_LISTENING: Duration = Duration::from_secs(25);
 const TRY_WAITING: Duration = Duration::from_secs(10);
@@ -74,7 +81,8 @@ fn fail<T>(why: impl ToString, avoid_s: u64) -> Result<T, Fail> {
 }
 
 fn lost(why: impl ToString) -> Fail {
-    Fail { why: why.to_string(), avoid: Duration::from_secs(60), net: true, again: false }
+    // not long: the network comes back sooner than an engine, and AssemblyAI is the better one
+    Fail { why: why.to_string(), avoid: Duration::from_secs(20), net: true, again: false }
 }
 
 struct Session {
@@ -115,6 +123,8 @@ struct Job {
     backup: bool,
     /// what went wrong with AssemblyAI, until the user is told
     why: Option<String>,
+    /// when it began to look for an engine
+    looking: Instant,
 }
 
 pub struct Engine<F: Fn(Out)> {
@@ -163,11 +173,68 @@ fn url(kind: Kind, hints: &[String]) -> String {
     }
 }
 
-/// The addresses of a server, or none in time.
-fn lookup(host: String, port: u16) -> Result<Vec<SocketAddr>, String> {
+/// Does `what` again every `AGAIN`, beside the ones still running, until one works, `within` is over or `stop` is set.
+/// It ends early when all have failed: then it isn't a lost packet.
+fn first<T: Send + 'static>(within: Duration, stop: &AtomicBool, what: impl Fn(usize) -> Result<T, String> + Send + Sync + 'static) -> Result<T, String> {
     let (tx, rx) = mpsc::channel();
-    std::thread::spawn(move || tx.send((host.as_str(), port).to_socket_addrs().map(|a| a.take(2).collect()).map_err(|e| e.to_string())));
-    rx.recv_timeout(LOOKUP).unwrap_or(Err("no answer to the name lookup".into()))
+    let (what, start) = (Arc::new(what), Instant::now());
+    let (mut tries, mut failed) = (0, 0);
+    while start.elapsed() < within && !stop.load(SeqCst) {
+        if start.elapsed() >= AGAIN * tries {
+            let (tx, what, n) = (tx.clone(), what.clone(), tries as usize);
+            std::thread::spawn(move || tx.send(what(n)));
+            tries += 1;
+        }
+        match rx.recv_timeout(Duration::from_millis(20)) {
+            Ok(Ok(t)) => return Ok(t),
+            Ok(Err(e)) => {
+                failed += 1;
+                if failed == tries { return Err(e); }
+            }
+            Err(_) => {}
+        }
+    }
+    Err("timed out".into())
+}
+
+/// Finds out the addresses of a server, for `KNOWN`. Old ones will do when there is no answer.
+fn lookup(host: &str, port: u16, stop: &AtomicBool) -> Result<(), String> {
+    let known = KNOWN.lock().unwrap().contains_key(host);
+    let h = host.to_string();
+    let r = first(if known { LOOKUP } else { REACH }, stop, move |_| {
+        let a: Vec<_> = (h.as_str(), port).to_socket_addrs().map_err(|e| e.to_string())?.take(4).collect();
+        if a.is_empty() { return Err("name not found".into()); }
+        KNOWN.lock().unwrap().insert(h.clone(), a);
+        Ok(())
+    });
+    if known { Ok(()) } else { r.map_err(|e| if e == "timed out" { "no answer to the name lookup".into() } else { e }) }
+}
+
+/// A connection to a server, ready for the websocket, and the same one to ask the kernel about it.
+fn reach(host: &str, port: u16, plain: bool, stop: &AtomicBool) -> Result<(MaybeTlsStream<TcpStream>, TcpStream), String> {
+    lookup(host, port, stop)?;
+    let h = host.to_string();
+    first(REACH, stop, move |n| {
+        let to = KNOWN.lock().unwrap().get(&h).map(|a| a[n % a.len()]).ok_or("name not found")?;
+        let io = |e: std::io::Error| e.to_string();
+        let tcp = TcpStream::connect_timeout(&to, REACH).map_err(io)?;
+        tcp.set_nodelay(true).map_err(io)?;
+        retry_often(&tcp);
+        tcp.set_read_timeout(Some(Duration::from_millis(2500))).map_err(io)?;
+        tcp.set_write_timeout(Some(Duration::from_millis(2500))).map_err(io)?;
+        let control = tcp.try_clone().map_err(io)?;
+        if plain { return Ok((MaybeTlsStream::Plain(tcp), control)); }
+        // not tungstenite's `client_tls`: that panics when the other side goes silent during the TLS handshake
+        let tls = native_tls::TlsConnector::new().map_err(|e| e.to_string())?;
+        let tls = tls.connect(&h, tcp).map_err(|e| match e {
+            native_tls::HandshakeError::Failure(e) => {
+                KNOWN.lock().unwrap().remove(&h); // perhaps the address is somebody else's by now
+                e.to_string()
+            }
+            native_tls::HandshakeError::WouldBlock(_) => "timed out".into(),
+        })?;
+        Ok((MaybeTlsStream::NativeTls(tls), control))
+    })
 }
 
 /// Sends unconfirmed data again at least once a second. By itself the kernel waits twice as long each time, so after an
@@ -182,33 +249,18 @@ fn retry_often(tcp: &TcpStream) {
 }
 
 impl Session {
-    fn open(kind: Kind, key: &str, hints: &[String]) -> Result<Self, Fail> {
+    fn open(kind: Kind, key: &str, hints: &[String], stop: &AtomicBool) -> Result<Self, Fail> {
         let lost = |e: &dyn std::fmt::Display| lost(format!("no connection ({e})"));
         let mut req = url(kind, hints).into_client_request().map_err(|e| lost(&e))?;
         let auth = if kind == Kind::Assembly { key.to_string() } else { format!("Token {key}") };
         req.headers_mut().insert("Authorization", auth.parse().or_else(|_| fail("has a malformed API key", 3600))?);
         let host = req.uri().host().unwrap_or_default().to_string();
         let port = req.uri().port_u16().unwrap_or(if req.uri().scheme_str() == Some("ws") { 80 } else { 443 });
-        let mut tcp = Err(lost(&"name not found"));
-        for a in lookup(host.clone(), port).map_err(|e| lost(&e))? {
-            tcp = TcpStream::connect_timeout(&a, Duration::from_millis(1500)).map_err(|e| lost(&e));
-            if tcp.is_ok() { break; }
-        }
-        let tcp = tcp?;
-        let io = |e: std::io::Error| lost(&e);
-        tcp.set_nodelay(true).map_err(io)?;
-        retry_often(&tcp);
-        tcp.set_read_timeout(Some(Duration::from_millis(2500))).map_err(io)?;
-        tcp.set_write_timeout(Some(Duration::from_millis(2500))).map_err(io)?;
-        let control = tcp.try_clone().map_err(io)?;
-        // not tungstenite's `client_tls`: that panics when the other side goes silent during the TLS handshake
-        let stream = if req.uri().scheme_str() == Some("ws") { MaybeTlsStream::Plain(tcp) } else {
-            let tls = native_tls::TlsConnector::new().map_err(|e| lost(&e))?;
-            MaybeTlsStream::NativeTls(tls.connect(&host, tcp).map_err(|e| match e {
-                native_tls::HandshakeError::Failure(e) => lost(&e),
-                native_tls::HandshakeError::WouldBlock(_) => lost(&"timed out"),
-            })?)
-        };
+        let (stream, control) = reach(&host, port, req.uri().scheme_str() == Some("ws"), stop).map_err(|e| lost(&e))?;
+        if stop.load(SeqCst) { return Err(lost(&"cancelled")); }
+        // only the one that got through asks for a session: AssemblyAI counts and bills those.
+        // The server is there, so if this goes wrong a new connection can work
+        let lost = |e: &dyn std::fmt::Display| Fail { again: true, ..lost(e) };
         let ws = match tungstenite::client(req, stream) {
             Ok((ws, _)) => ws,
             Err(tungstenite::HandshakeError::Failure(tungstenite::Error::Http(r))) => {
@@ -218,7 +270,7 @@ impl Session {
             Err(_) => return Err(lost(&"timed out")),
         };
         // from here a read is also the pause between two rounds of sending
-        control.set_read_timeout(Some(Duration::from_millis(10))).map_err(io)?;
+        control.set_read_timeout(Some(Duration::from_millis(10))).map_err(|e| lost(&e))?;
         Ok(Session { kind, ws, tcp: control, moved: Instant::now(), probe: None, hints: hints.to_vec(), sent: 0, slept: clock::slept() })
     }
 
@@ -319,7 +371,7 @@ impl<F: Fn(Out)> Engine<F> {
             };
             match cmd {
                 Ok(Cmd::Start { id, hints }) => self.dictate(Job {
-                    id, hints, pcm: vec![], finished: None, text: String::new(), text_end: 0, partial: String::new(), plus: vec![], empty: false, down: None, backup: false, why: None,
+                    id, hints, pcm: vec![], finished: None, text: String::new(), text_end: 0, partial: String::new(), plus: vec![], empty: false, down: None, backup: false, why: None, looking: Instant::now(),
                 }),
                 Ok(_) => {} // left over from a cancelled dictation
                 Err(e) => {
@@ -344,6 +396,7 @@ impl<F: Fn(Out)> Engine<F> {
     }
 
     fn dictate(&mut self, mut job: Job) {
+        let _awake = radio::awake();
         loop {
             let Some((why, net)) = self.round(&mut job) else { return };
             let new = job.down.is_none();
@@ -362,6 +415,7 @@ impl<F: Fn(Out)> Engine<F> {
     /// Tries both engines. None: done or cancelled. Otherwise what went wrong last, and if trying again can help.
     fn round(&mut self, job: &mut Job) -> Option<(String, bool)> {
         let (mut last, mut again) = (None, true);
+        job.looking = Instant::now();
         for kind in [Kind::Assembly, Kind::Assembly, Kind::Deepgram] {
             if kind == Kind::Assembly && (!again || self.avoid_until.is_some_and(|t| t > Instant::now())) { continue; }
             match self.attempt(kind, job) {
@@ -373,7 +427,8 @@ impl<F: Fn(Out)> Engine<F> {
                 Err(f) => {
                     eprintln!("{} {}", kind.name(), f.why);
                     let why = format!("{} {}", kind.name(), f.why);
-                    again = f.again && again && last.is_none();
+                    // while the user still speaks there is time for a second try, rather than the engine that makes more mistakes
+                    again = (f.again || f.net && job.finished.is_none()) && again && last.is_none();
                     // zero: only a second opinion
                     if kind == Kind::Assembly && !again && !f.avoid.is_zero() {
                         (self.avoid_until, self.avoid_net) = (Some(Instant::now() + f.avoid), f.net);
@@ -393,7 +448,9 @@ impl<F: Fn(Out)> Engine<F> {
         last
     }
 
-    fn session(&mut self, kind: Kind, hints: &[String]) -> Result<Session, Fail> {
+    /// None: cancelled.
+    fn session(&mut self, kind: Kind, job: &mut Job) -> Result<Option<Session>, Fail> {
+        let hints = &job.hints.clone()[..];
         if kind == Kind::Assembly {
             if let Some((mut s, _)) = self.spare.take() {
                 let same = s.hints == hints;
@@ -401,7 +458,7 @@ impl<F: Fn(Out)> Engine<F> {
                     s.close();
                 } else if same || s.send(Message::text(json!({"type": "UpdateConfiguration", "keyterms_prompt": hints}).to_string())).is_ok() {
                     s.hints = hints.to_vec();
-                    return Ok(s);
+                    return Ok(Some(s));
                 }
             }
             let now = Instant::now();
@@ -416,17 +473,34 @@ impl<F: Fn(Out)> Engine<F> {
         if slot.is_none() { *slot = key(kind); }
         let Some(k) = slot.clone() else { return fail("has no API key in the keyring", 60) };
         let t = Instant::now();
-        let s = Session::open(kind, &k, hints).inspect_err(|f| {
-            // one that never got there doesn't count for the limit
-            if kind == Kind::Assembly && f.net { self.starts.pop_back(); }
-        })?;
+        // on the side, so that Esc ends it at once and the next dictation doesn't wait for it
+        let (tx, rx) = mpsc::channel();
+        let stop = Arc::new(AtomicBool::new(false));
+        let (stopped, h) = (stop.clone(), hints.to_vec());
+        std::thread::spawn(move || if let Err(mpsc::SendError(Ok(s))) = tx.send(Session::open(kind, &k, &h, &stopped)) { s.close() });
+        let s = loop {
+            match rx.recv_timeout(Duration::from_millis(20)) {
+                Ok(r) => break r.inspect_err(|f| {
+                    // one that never got there doesn't count for the limit
+                    if kind == Kind::Assembly && f.net { self.starts.pop_back(); }
+                })?,
+                Err(_) if !self.listen(job) => {
+                    stop.store(true, SeqCst);
+                    return Ok(None);
+                }
+                Err(_) => if job.looking.elapsed() > TELL && job.down.is_none() {
+                    job.down = Some(Instant::now());
+                    (self.out)(Out::Trouble { id: job.id, why: format!("{} no connection yet", kind.name()) });
+                }
+            }
+        };
         eprintln!("{} connected in {} ms", kind.name(), t.elapsed().as_millis());
-        Ok(s)
+        Ok(Some(s))
     }
 
     /// Ok(true): `job.text` is the full text. Ok(false): cancelled.
     fn attempt(&mut self, kind: Kind, job: &mut Job) -> Result<bool, Fail> {
-        let mut s = self.session(kind, &job.hints)?;
+        let Some(mut s) = self.session(kind, job)? else { return Ok(false) };
         if (kind == Kind::Deepgram) != job.backup || job.why.is_some() {
             job.backup = kind == Kind::Deepgram;
             (self.out)(Out::Using { id: job.id, backup: job.backup, why: job.why.take().filter(|_| job.backup) });
@@ -444,6 +518,7 @@ impl<F: Fn(Out)> Engine<F> {
         let mut fed = open;
         s.moved = open;
         loop {
+            job.looking = Instant::now(); // found one: when this breaks off, the search starts anew
             if !self.listen(job) {
                 self.park(s, asked.is_none());
                 return Ok(false);
@@ -570,5 +645,42 @@ impl<F: Fn(Out)> Engine<F> {
         } else {
             s.close();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn esc_ends_a_connection_that_hangs() {
+        // takes connections and never says a word
+        let deaf = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        unsafe { std::env::set_var("RIVER_ASSEMBLYAI_URL", format!("ws://{}/", deaf.local_addr().unwrap())) };
+        let (tx, rx) = mpsc::channel();
+        let mut e = Engine::new(rx, Arc::new(AtomicU64::new(0)), |_| {});
+        e.keys = [Some("lab".into()), Some("lab".into())];
+        let t = std::thread::spawn(move || e.run());
+        let start = Instant::now();
+        tx.send(Cmd::Start { id: 1, hints: vec![] }).unwrap();
+        std::thread::sleep(Duration::from_millis(300));
+        tx.send(Cmd::Cancel).unwrap();
+        drop(tx);
+        t.join().unwrap(); // `run` itself waits half a second at the end
+        assert!(start.elapsed() < Duration::from_millis(1100), "{:?}", start.elapsed());
+    }
+
+    #[test]
+    fn a_lost_try_is_made_up_for_by_the_next() {
+        let go = AtomicBool::new(false);
+        let t = Instant::now();
+        // the first two never answer in time
+        let r = first(REACH, &go, |n| { if n < 2 { std::thread::sleep(Duration::from_secs(3)); } Ok::<_, String>(n) });
+        assert_eq!(r, Ok(2));
+        assert!(t.elapsed() < AGAIN * 2 + Duration::from_millis(200), "{:?}", t.elapsed());
+        // a clear no isn't waited for
+        let t = Instant::now();
+        assert_eq!(first(REACH, &go, |_| Err::<(), _>("no".to_string())), Err("no".into()));
+        assert!(t.elapsed() < Duration::from_millis(200));
     }
 }

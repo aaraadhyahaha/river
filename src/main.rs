@@ -13,6 +13,7 @@ mod hypr;
 mod maths;
 mod mic;
 mod pill;
+mod radio;
 mod typing;
 
 use anyhow::Result;
