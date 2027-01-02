@@ -11,6 +11,12 @@ Open: chemistry in the user's own voice, and more of their terms, when they send
 - **`words.txt` is live the moment it is saved:** the running River reads it at every dictation. For tests set `RIVER_WORDS` (`hypr.rs`).
 - `B` below is `~/.claude/jobs/3118331b/tmp/chem`.
 
+## The pill that never went away (fix live since 2027-01-02)
+- **What happened:** a server went silent during the TLS handshake. tungstenite's `client_tls` panics then ("TLS handshake not blocked"), the engine's thread died and the rest of
+  River ran on: every dictation waited for an answer until Esc.
+- **Fix:** `Session::open` in `engine.rs` does the TLS handshake itself, so this is a timeout and Deepgram takes over. `panic = "abort"` in `Cargo.toml`: a crash in any thread ends River, and systemd starts it again.
+- **Tested** with `river wav` and a local server that accepts and never answers (`RIVER_ASSEMBLYAI_URL`, `RIVER_DEEPGRAM_URL`). Not tested: systemd's restart after such a crash, and the pill on screen then.
+
 ## The website's pill and words, and a smooth README pill (2027-01-01, live)
 The user: the words in "Say it, see it" appear badly, the site still shows the old pill, the README's large pill is jittery.
 - **Words:** the flying copies took `getComputedStyle().font`, which is empty here, so they flew at body size and snapped to three times that. Now each word surfaces in its

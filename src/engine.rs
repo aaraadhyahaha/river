@@ -190,7 +190,7 @@ impl Session {
         let host = req.uri().host().unwrap_or_default().to_string();
         let port = req.uri().port_u16().unwrap_or(if req.uri().scheme_str() == Some("ws") { 80 } else { 443 });
         let mut tcp = Err(lost(&"name not found"));
-        for a in lookup(host, port).map_err(|e| lost(&e))? {
+        for a in lookup(host.clone(), port).map_err(|e| lost(&e))? {
             tcp = TcpStream::connect_timeout(&a, Duration::from_millis(1500)).map_err(|e| lost(&e));
             if tcp.is_ok() { break; }
         }
@@ -201,7 +201,15 @@ impl Session {
         tcp.set_read_timeout(Some(Duration::from_millis(2500))).map_err(io)?;
         tcp.set_write_timeout(Some(Duration::from_millis(2500))).map_err(io)?;
         let control = tcp.try_clone().map_err(io)?;
-        let ws = match tungstenite::client_tls(req, tcp) {
+        // not tungstenite's `client_tls`: that panics when the other side goes silent during the TLS handshake
+        let stream = if req.uri().scheme_str() == Some("ws") { MaybeTlsStream::Plain(tcp) } else {
+            let tls = native_tls::TlsConnector::new().map_err(|e| lost(&e))?;
+            MaybeTlsStream::NativeTls(tls.connect(&host, tcp).map_err(|e| match e {
+                native_tls::HandshakeError::Failure(e) => lost(&e),
+                native_tls::HandshakeError::WouldBlock(_) => lost(&"timed out"),
+            })?)
+        };
+        let ws = match tungstenite::client(req, stream) {
             Ok((ws, _)) => ws,
             Err(tungstenite::HandshakeError::Failure(tungstenite::Error::Http(r))) => {
                 return fail(format!("refused the connection (HTTP {})", r.status().as_u16()), if r.status().is_client_error() { 3600 } else { 60 });

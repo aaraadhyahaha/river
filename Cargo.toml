@@ -6,6 +6,7 @@ edition = "2024"
 [dependencies]
 anyhow = "1.0.105"
 libc = "0.2.192"
+native-tls = "0.2.18"
 pipewire = { version = "0.10.1", features = ["v0_3_50"] }
 serde_json = "1.0.157"
 tungstenite = { version = "0.30.0", features = ["native-tls"] }
@@ -17,3 +18,5 @@ wayland-protocols-misc = { version = "0.3.12", features = ["client"] }
 [profile.release]
 lto = "thin"
 strip = true
+# a crash in one thread ends River, and systemd starts it again: without its engine it would listen and never answer
+panic = "abort"
