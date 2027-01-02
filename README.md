@@ -1,3 +1,5 @@
+<p align="center"><img src="logo/mark.svg" width="112" alt="River's logo: a river that winds and straightens into a line under a text cursor"></p>
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.svg">
   <img src="docs/hero-light.svg" width="100%" alt="River: push-to-talk dictation for Hyprland. Hold Right Alt and speak; it types at your cursor. A winding river carries the voice in from the left and straightens into the line under the words being typed.">

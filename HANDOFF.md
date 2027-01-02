@@ -11,6 +11,10 @@ Open: chemistry in the user's own voice, and more of their terms, when they send
 - **`words.txt` is live the moment it is saved:** the running River reads it at every dictation. For tests set `RIVER_WORDS` (`hypr.rs`).
 - `B` below is `~/.claude/jobs/3118331b/tmp/chem`.
 
+## The logo (2027-01-02)
+- In `logo/`, drawn by a Sonnet subagent, approved by the user: `mark.svg` (symbol), `mark-small.svg` (32 px and below), `logo-dark.svg` and `logo-light.svg` (with the word).
+- The README's top and the site's bar use the symbol alone, because the title "River" stands right below. `site/mark.svg` and `site/icon.svg` are copies of `mark.svg` and `mark-small.svg`.
+
 ## The pill that never went away (fix live since 2027-01-02)
 - **What happened:** a server went silent during the TLS handshake. tungstenite's `client_tls` panics then ("TLS handshake not blocked"), the engine's thread died and the rest of
   River ran on: every dictation waited for an answer until Esc.

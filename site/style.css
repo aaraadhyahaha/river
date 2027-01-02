@@ -71,6 +71,8 @@ main, .top { position: relative; z-index: 1; }
 
 /* ---- top ---- */
 .top { display: flex; justify-content: flex-end; align-items: center; gap: 28px; padding: 12px clamp(16px, 3vw, 40px) 0; min-height: 56px; }
+.logo { display: inline-flex; align-items: center; min-height: 44px; margin-right: auto; }
+.logo img { display: block; }
 .top nav { display: flex; gap: 22px; font-size: 1rem; }
 .top nav a { text-decoration-color: transparent; padding: 6px 0; }
 .top nav a:hover, .top nav a:focus-visible { text-decoration-color: var(--main); }
@@ -174,7 +176,7 @@ html:not(.js) .end-water { height: 240px; }
 /* a phone on its side: river, line and key all on the one short screen */
 @media (orientation: landscape) and (max-height: 520px) {
   .top { position: absolute; right: 0; top: 0; z-index: 3; padding-top: 6px; gap: 16px; }
-  .top nav { display: none; }
+  .top nav, .top .logo { display: none; }
   .hero { min-height: max(330px, 100svh); grid-template-rows: auto minmax(128px, 1fr) auto; }
   .title { flex-wrap: nowrap; padding-top: 6px; gap: 0 20px; padding-right: 110px; }
   h1 { font-size: 3.2rem; }
